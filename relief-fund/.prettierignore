@@ -1,0 +1,11 @@
+node_modules
+dist
+.next
+coverage
+artifacts
+cache
+typechain-types
+package-lock.json
+circuits/build
+circuits/ptau
+circuits/zkey

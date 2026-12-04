@@ -2,6 +2,7 @@
 description: Nạp và thực hiện một phase theo prompts/phase-N-*.md
 argument-hint: <số phase 0-7>
 ---
+
 Bạn đang thực hiện **Phase $ARGUMENTS** của dự án RFT.
 
 1. Đọc `CLAUDE.md`, `docs/09-roadmap.md`, và file `prompts/phase-$ARGUMENTS-*.md`; đọc các docs mà phase đó tham chiếu.

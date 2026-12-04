@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.sol text eol=lf
+*.png binary
+*.jpg binary
+*.wasm binary
+*.zkey binary
+*.ptau binary

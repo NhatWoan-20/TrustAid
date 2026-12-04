@@ -1,0 +1,10 @@
+// Schema tối thiểu của Phase 0. Các model (proposal, beneficiary, audit log...)
+// được thêm ở Phase 3 theo docs/05.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

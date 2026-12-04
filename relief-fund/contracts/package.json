@@ -1,0 +1,24 @@
+{
+  "name": "@relief/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "hardhat compile",
+    "node": "hardhat node",
+    "test": "hardhat test",
+    "coverage": "hardhat test --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "deploy:local": "hardhat run scripts/deploy.ts --network localhost"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "26.6.11",
+    "hardhat": "3.24.0",
+    "typescript": "7.0.2"
+  }
+}

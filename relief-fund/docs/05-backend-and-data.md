@@ -3,6 +3,7 @@
 Node 20 · Fastify · TypeScript strict · Prisma/PostgreSQL · viem · zod · pino (redaction) · SIWE.
 
 ## 1. Module
+
 ```
 backend/src/
   modules/
@@ -22,7 +23,9 @@ backend/src/
 ```
 
 ## 2. API (REST, JSON, zod-validated, OpenAPI sinh tự động)
+
 ### Public (không auth, rate-limit 60 req/phút/IP, cache 5–15s)
+
 ```
 GET  /v1/stats                              tổng donate, tổng chi, số dư, #proposal theo trạng thái
 GET  /v1/campaigns, /v1/campaigns/:id
@@ -37,7 +40,9 @@ GET  /v1/alerts/public                      cảnh báo đã công khai
 GET  /v1/anchors                            audit-log/báo cáo đã neo
 GET  /v1/zk/vkey                            verification key + hash artifacts
 ```
+
 ### Admin (SIWE + role)
+
 ```
 POST /v1/auth/nonce | /v1/auth/verify | /v1/auth/logout
 POST /v1/beneficiaries/import      [OPERATOR]  CSV → validate → mã hoá → tính leaf (trả số liệu, không PII)
@@ -52,9 +57,11 @@ POST /v1/auditor/reveal            [AUDITOR]   {beneficiaryLeaf|evidenceLeaf, re
 GET  /v1/audit-log                 [AUDITOR|SIGNER] hash-chain, xác minh chuỗi
 POST /v1/alerts/:id/ack            [SIGNER|GUARDIAN]
 ```
+
 Chuẩn lỗi: `{error:{code,message,requestId}}`; không bao giờ echo input chứa PII.
 
 ## 3. Schema (Prisma — rút gọn, Claude Code hoàn thiện)
+
 ```prisma
 model ChainCursor { id Int @id @default(1) lastBlock BigInt lastHash String }   // reorg guard
 model Campaign { id Int @id  name String  region String  token String  budget Decimal  metadataHash String  active Boolean }
@@ -80,33 +87,39 @@ model Alert { id String @id @default(uuid())  rule String  severity String  prop
 model OffchainSignature { proposalId Int  signer String  sig String  deadline BigInt  relayed Boolean  @@id([proposalId, signer]) }
 model DonorReceipt { id String @id  commitment String  receiptSigEnc Bytes  issuedAt DateTime }
 ```
+
 **Ràng buộc:** chỉ P0 được `SELECT` bởi module `public/` (dùng view/DTO riêng, không dùng `Beneficiary`). Test tĩnh: quét import để chặn `public/` tham chiếu bảng P2.
 
 ## 4. Indexer (viem)
+
 - Theo dõi event của Vault/Registry/Token từ `lastBlock+1`; xử lý theo batch; **idempotent** (khoá tự nhiên `txHash-logIndex`).
 - **Reorg guard:** lưu hash block gần nhất `CONFIRMATIONS` (mặc định local=1, Sepolia=6); nếu `parentHash` lệch ⇒ rollback tới tổ tiên chung & replay.
 - Từ event dựng `Proposal/Approval/...`; đối chiếu định kỳ `getProposal` on-chain ⇒ nếu lệch, cờ `chainMismatch` + cảnh báo.
 - Health: `/healthz` báo `indexerLagBlocks`.
 
 ## 5. Prover worker
+
 Process riêng (child process/worker), nhận job từ hàng đợi (pg-boss hoặc BullMQ+Redis; ưu tiên pg-boss cho ít hạ tầng). Giải mã witness trong RAM → `snarkjs.groth16.fullProve` → trả `proof/publicSignals` → xoá RAM. **Không log input**. Timeout 60s, giới hạn song song, kiểm `payout`/`amount ≤ cap` trước khi chạy. Sau khi có proof: tự `verify` bằng vkey rồi mới trả.
 
 ## 6. Audit-log hash-chain (F-16)
+
 `hash_n = SHA256(hash_{n-1} ‖ canonicalJSON(entry_n))`. Mọi hành động nhạy cảm (đăng nhập admin, import, xem/giải mã PII, tạo proof, đổi role) ghi 1 dòng. Job `anchorer` mỗi `ANCHOR_INTERVAL` (vd 1h/demo 1 phút) tính Merkle root các dòng mới → `anchor(root,"auditlog")`. Endpoint `/v1/audit-log/verify` & script CLI xác minh chuỗi + root đã neo.
 
 ## 7. Anomaly engine (F-17) — rule-based, cấu hình YAML
-| Rule | Mô tả | Severity |
-|---|---|---|
-| R1 | Proposal tạo ngoài giờ làm việc/đột biến số lượng (burst > k/giờ) | Med |
-| R2 | Nhiều khoản **sát dưới ngưỡng tầng** hoặc cùng `payout` lặp trong cửa sổ | High |
-| R3 | `payout` chưa từng thấy + amount lớn | Med |
-| R4 | Signer ký bất thường (giờ lạ, tốc độ < x giây sau khi tạo, thiết bị/ASN mới nếu có từ SIWE log) | Med |
-| R5 | Số tiền/đơn giá lệch xa so với benchmark danh mục (cấu hình) | Med |
-| R6 | Proposal thay đổi quyền lực (`SET_*`, `ADD/REMOVE_SIGNER`) | High (luôn báo) |
-| R7 | Nullifier xung đột/proof bị reject lặp | Med |
-| R8 | `chainMismatch` hoặc indexer lag > ngưỡng | High |
-| R9 | Rút gần trần `dailyLimit` (> 80%) | Med |
-Kênh: Telegram/email/webhook + hiển thị ở Admin console; High ⇒ yêu cầu ack của guardian trong SLA.
+
+| Rule                                                                                                | Mô tả                                                                                           | Severity        |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
+| R1                                                                                                  | Proposal tạo ngoài giờ làm việc/đột biến số lượng (burst > k/giờ)                               | Med             |
+| R2                                                                                                  | Nhiều khoản **sát dưới ngưỡng tầng** hoặc cùng `payout` lặp trong cửa sổ                        | High            |
+| R3                                                                                                  | `payout` chưa từng thấy + amount lớn                                                            | Med             |
+| R4                                                                                                  | Signer ký bất thường (giờ lạ, tốc độ < x giây sau khi tạo, thiết bị/ASN mới nếu có từ SIWE log) | Med             |
+| R5                                                                                                  | Số tiền/đơn giá lệch xa so với benchmark danh mục (cấu hình)                                    | Med             |
+| R6                                                                                                  | Proposal thay đổi quyền lực (`SET_*`, `ADD/REMOVE_SIGNER`)                                      | High (luôn báo) |
+| R7                                                                                                  | Nullifier xung đột/proof bị reject lặp                                                          | Med             |
+| R8                                                                                                  | `chainMismatch` hoặc indexer lag > ngưỡng                                                       | High            |
+| R9                                                                                                  | Rút gần trần `dailyLimit` (> 80%)                                                               | Med             |
+| Kênh: Telegram/email/webhook + hiển thị ở Admin console; High ⇒ yêu cầu ack của guardian trong SLA. |
 
 ## 8. Bảo mật backend
+
 SIWE: nonce một lần, `domain/uri/chainId/expiry` kiểm chặt; JWT 15 phút + refresh xoay. CORS whitelist; helmet; rate-limit theo IP + theo user; body limit; zod `.strict()`. Upload: MIME sniffing, ≤10MB, strip EXIF, đặt tên ngẫu nhiên, không thực thi, bucket private + presigned URL ngắn hạn. Secrets chỉ từ env/KMS; `pino` redaction (`req.body.pii*`, `authorization`, `*.salt`, `*.secret*`). Phụ thuộc: `npm ci --ignore-scripts`, lockfile commit, `npm audit` trong CI.
