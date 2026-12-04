@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)", "Bash(npm -w * run *)", "Bash(npx hardhat *)", "Bash(npx tsx *)",
+      "Bash(npx prisma *)", "Bash(npx playwright *)", "Bash(circom *)", "Bash(npx snarkjs *)",
+      "Bash(slither *)", "Bash(git status)", "Bash(git diff*)", "Bash(git add *)", "Bash(git commit *)",
+      "Bash(docker compose *)", "Bash(ls *)", "Bash(cat *)", "Bash(grep *)", "Bash(rg *)"
+    ],
+    "deny": [
+      "Read(./.env)", "Read(./.env.*)", "Read(./**/*.pem)",
+      "Bash(git push *)", "Bash(rm -rf *)", "Bash(curl * | sh)", "Bash(sudo *)"
+    ]
+  }
+}

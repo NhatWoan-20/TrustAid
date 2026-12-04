@@ -1,0 +1,28 @@
+{
+  "name": "relief-fund-transparency",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["contracts", "circuits", "backend", "web", "packages/*"],
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "chain": "npm -w contracts run node",
+    "contracts:build": "npm -w contracts run build",
+    "contracts:test": "npm -w contracts run test",
+    "contracts:coverage": "npm -w contracts run coverage",
+    "circuits:build": "npm -w circuits run build",
+    "circuits:test": "npm -w circuits run test",
+    "deploy:local": "npm -w contracts run deploy:local",
+    "backend:dev": "npm -w backend run dev",
+    "backend:test": "npm -w backend run test",
+    "web:dev": "npm -w web run dev",
+    "web:test": "npm -w web run test",
+    "e2e": "npm -w web run e2e",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run contracts:test && npm run circuits:test && npm run backend:test && npm run web:test",
+    "slither": "cd contracts && slither .",
+    "demo:seed": "tsx scripts/seed-demo.ts"
+  },
+  "engines": { "node": ">=20" }
+}
