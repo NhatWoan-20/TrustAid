@@ -17,13 +17,11 @@ services:
       retries: 10
   minio:
     image: localstack/localstack:3.0
-    command: tail -f /dev/null
     environment:
-      DOCKER_HOST: unix:///var/run/docker.sock
       SERVICES: s3
       DEFAULT_REGION: us-east-1
-    ports: ["4566:4566"]
-    volumes: ["/var/run/docker.sock:/var/run/docker.sock", miniodata:/var/lib/localstack]
+    ports: ["127.0.0.1:4566:4566"]
+    volumes: [miniodata:/var/lib/localstack]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
       interval: 5s
