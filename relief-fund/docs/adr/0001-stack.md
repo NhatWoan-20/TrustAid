@@ -10,18 +10,18 @@ Phase 0 yêu cầu chọn stack từ CLAUDE.md docs/01 §4-5. Cần pin version 
 
 ## Decision
 
-| Component | Choice | Version | Rationale |
-|-----------|--------|---------|-----------|
-| **Contracts** | Hardhat | 3.24.0 | Toolbox tích hợp sẵn gas reporter + coverage; solc 0.8.24 theo spec |
-| **OZ Contracts** | OpenZeppelin | 5.6.1 | Spec yêu cầu 5.x |
-| **Circuits** | circomlibjs + snarkjs | 0.1.7 + 0.7.6 | circomlib 2.x chỉ còn .circom files; circomlibjs cung cấp JS bindings |
-| **Backend** | Fastify | 5.12.8 | Spec yêu cầu Fastify + TS + Prisma + zod + pino |
-| **DB** | Prisma | 6.19.3 | Spec yêu cầu Prisma + PostgreSQL |
-| **Frontend** | Next.js | 14.2.28 | Spec yêu cầu Next 14 (App Router); tránh Next 15 vì breaking changes |
-| **UI** | Tailwind + shadcn pattern | 3.4.17 + 4.3.5 | Tailwind 3.x ổn định với shadcn; dùng @tailwindcss/postcss plugin |
-| **Test** | Vitest | 5.x (contracts/backend/circuits), 3.x (web) | Vitest 5 cho backend/circuits, 3 cho web (jsdom env mới nhất) |
-| **Linting** | ESLint flat config + Prettier | 10.x + 3.x | ESLint 10 là flat config cuối cùng hỗ trợ config cũ |
-| **CI** | GitHub Actions | — | Job: lint → contracts → circuits → backend (pg service) → web → e2e |
+| Component        | Choice                        | Version                                     | Rationale                                                             |
+| ---------------- | ----------------------------- | ------------------------------------------- | --------------------------------------------------------------------- |
+| **Contracts**    | Hardhat                       | 3.24.0                                      | Toolbox tích hợp sẵn gas reporter + coverage; solc 0.8.24 theo spec   |
+| **OZ Contracts** | OpenZeppelin                  | 5.6.1                                       | Spec yêu cầu 5.x                                                      |
+| **Circuits**     | circomlibjs + snarkjs         | 0.1.7 + 0.7.6                               | circomlib 2.x chỉ còn .circom files; circomlibjs cung cấp JS bindings |
+| **Backend**      | Fastify                       | 5.12.8                                      | Spec yêu cầu Fastify + TS + Prisma + zod + pino                       |
+| **DB**           | Prisma                        | 6.19.3                                      | Spec yêu cầu Prisma + PostgreSQL                                      |
+| **Frontend**     | Next.js                       | 14.2.28                                     | Spec yêu cầu Next 14 (App Router); tránh Next 15 vì breaking changes  |
+| **UI**           | Tailwind + shadcn pattern     | 3.4.17 + 4.3.5                              | Tailwind 3.x ổn định với shadcn; dùng @tailwindcss/postcss plugin     |
+| **Test**         | Vitest                        | 5.x (contracts/backend/circuits), 3.x (web) | Vitest 5 cho backend/circuits, 3 cho web (jsdom env mới nhất)         |
+| **Linting**      | ESLint flat config + Prettier | 10.x + 3.x                                  | ESLint 10 là flat config cuối cùng hỗ trợ config cũ                   |
+| **CI**           | GitHub Actions                | —                                           | Job: lint → contracts → circuits → backend (pg service) → web → e2e   |
 
 ## Trade-offs
 

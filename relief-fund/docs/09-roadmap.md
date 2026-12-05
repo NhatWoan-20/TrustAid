@@ -4,7 +4,7 @@
 
 | Phase | Mục tiêu                                                                      | Ước lượng | Trạng thái |
 | ----- | ----------------------------------------------------------------------------- | --------- | ---------- |
-| 0     | Scaffold monorepo, tooling, CI khung                                          | 0.5 tuần  | [ ]        |
+| 0     | Scaffold monorepo, tooling, CI khung                                          | 0.5 tuần  | [x]        |
 | 1     | Smart contracts lõi (Vault, Registry, MockVND, tier/timelock/limits, EIP-712) | 1.5 tuần  | [ ]        |
 | 2     | Circuit + trusted setup (demo) + verifier + tích hợp contract                 | 1 tuần    | [ ]        |
 | 3     | Backend: indexer, API public, evidence, beneficiaries, prover, audit-log      | 1.5 tuần  | [ ]        |
@@ -15,7 +15,7 @@
 
 ## Checklist theo phase
 
-**P0:** [x] workspaces chạy · [x] eslint/prettier/tsconfig strict · [x] husky pre-commit (lint-staged) · [x] CI khung · [ ] docker infra up
+**P0:** [x] workspaces chạy · [x] eslint/prettier/tsconfig strict · [x] husky pre-commit (lint-staged) · [x] CI khung · [x] docker infra up
 **P1:** [ ] MockVND · [ ] Registry · [ ] Vault (roles, proposals, tiers, queue/execute) · [ ] approveBySig (EIP-712) · [ ] veto/flag/pause · [ ] limits · [ ] emergencyRemove · [ ] deploy script + post-assert · [ ] unit ≥90% · [ ] property I1–I10 · [ ] Slither sạch High
 **P2:** [ ] circuit + test (1 hợp lệ + ≥10 sai) · [ ] build script + ceremony demo (≥3 contributor) · [ ] verifier tích hợp · [ ] proof JS helper (`packages/shared/zk`) · [ ] test on-chain reject payout/evidence/amount đổi · [ ] benchmark proof & gas
 **P3:** [ ] Prisma schema+migrate · [ ] indexer (idempotent, reorg) · [ ] SIWE+RBAC · [ ] beneficiaries import/encrypt/tree · [ ] evidence upload/hash/root/proof · [ ] prover worker · [ ] public API + OpenAPI · [ ] audit-log + anchorer · [ ] canary no-PII test
