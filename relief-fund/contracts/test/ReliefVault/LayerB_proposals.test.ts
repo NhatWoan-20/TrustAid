@@ -30,8 +30,11 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
     const MockVND = await ethers.getContractFactory("MockVND");
     mockVND = await MockVND.deploy();
 
+    const nonce = await ethers.provider.getTransactionCount(owner.address);
+    const predictedVaultAddress = ethers.getCreateAddress({ from: owner.address, nonce: nonce + 1 });
+
     const BeneficiaryRegistry = await ethers.getContractFactory("BeneficiaryRegistry");
-    registry = await BeneficiaryRegistry.deploy(owner.address);
+    registry = await BeneficiaryRegistry.deploy(predictedVaultAddress);
 
     const ReliefVault = await ethers.getContractFactory("ReliefVault");
     vault = await ReliefVault.deploy(
@@ -43,18 +46,7 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
       await registry.getAddress()
     );
 
-    // Re-deploy registry with actual vault address
-    const RegistryFactory = await ethers.getContractFactory("BeneficiaryRegistry");
-    registry = await RegistryFactory.deploy(await vault.getAddress());
-
-    vault = await ReliefVault.deploy(
-      [signer1.address, signer2.address, signer3.address, signers[7].address, signers[8].address],
-      [1, 2, 3, 4, 5],
-      [guardian.address],
-      [auditor.address],
-      await mockVND.getAddress(),
-      await registry.getAddress()
-    );
+    expect(await vault.getAddress()).to.equal(predictedVaultAddress);
 
     const PROPOSER_ROLE = await vault.PROPOSER_ROLE();
     await vault.grantRole(PROPOSER_ROLE, proposer.address);
@@ -75,31 +67,57 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
     await expect(vault.connect(proposer).approve(1)).to.be.revertedWith("ProposerCannotApprove");
   });
 
-  it("should collect approvals, queue, and execute proposal", async function () {
+  it("should collect approvals, queue, and execute registry root and disburse proposals", async function () {
+    // 1. Set registry root via proposal (pType = 1: SET_REGISTRY_ROOT)
+    const rootPayload = ethers.AbiCoder.defaultAbiCoder().encode(
+      ["uint32", "bytes32"],
+      [1, ethers.id("root1")]
+    );
+    await vault.connect(proposer).createProposal(1, rootPayload, ethers.ZeroHash, "ipfs://root1");
+
+    await vault.connect(signer1).approve(1);
+    await vault.connect(signer2).approve(1);
+    await vault.connect(signer3).approve(1);
+    await vault.connect(signers[7]).approve(1);
+    await vault.queue(1);
+    await ethers.provider.send("evm_increaseTime", [130]);
+    await ethers.provider.send("evm_mine");
+    await vault.execute(1);
+
+    expect(await registry.registryRoots(1)).to.equal(ethers.id("root1"));
+
+    // 2. Create campaign and fund it
+    await vault.createCampaign(1, await mockVND.getAddress(), 1_000_000n, "ipfs://c1");
+    await mockVND.testMint(owner.address, 1_000_000n);
+    await mockVND.approve(await vault.getAddress(), 1_000_000n);
+    await vault.donate(1, 100_000n, ethers.ZeroHash);
+
+    // 3. Create disburse proposal (pType = 0: DISBURSE)
     const payload = ethers.AbiCoder.defaultAbiCoder().encode(
       ["uint32", "address", "uint256", "address", "uint8", "uint32", "uint32", "bytes32", "uint256[2]", "uint256[2][2]", "uint256[2]"],
       [1, await mockVND.getAddress(), 100_000n, signers[9].address, 1, 1, 1, ethers.ZeroHash, [0n, 0n], [[0n, 0n], [0n, 0n]], [0n, 0n]]
     );
 
-    await vault.connect(proposer).createProposal(0, payload, ethers.ZeroHash, "ipfs://p1");
+    await vault.connect(proposer).createProposal(0, payload, ethers.ZeroHash, "ipfs://p2");
 
-    await vault.connect(signer1).approve(1);
-    await vault.connect(signer2).approve(1);
-    await vault.connect(signer3).approve(1);
+    await vault.connect(signer1).approve(2);
+    await vault.connect(signer2).approve(2);
+    await vault.connect(signer3).approve(2);
 
-    expect(await vault.validApprovals(1)).to.equal(3n);
+    expect(await vault.validApprovals(2)).to.equal(3n);
 
-    await vault.queue(1);
-    const prop = await vault.proposals(1);
+    await vault.queue(2);
+    const prop = await vault.proposals(2);
     expect(prop.status).to.equal(1n); // Queued
 
     // Fast forward time past delay (60s)
     await ethers.provider.send("evm_increaseTime", [70]);
     await ethers.provider.send("evm_mine");
 
-    await vault.execute(1);
-    const executedProp = await vault.proposals(1);
+    await vault.execute(2);
+    const executedProp = await vault.proposals(2);
     expect(executedProp.status).to.equal(2n); // Executed
+    expect(await mockVND.balanceOf(signers[9].address)).to.equal(100_000n);
   });
 
   it("should support EIP-712 approveBySig", async function () {

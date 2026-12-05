@@ -11,20 +11,20 @@ import * as Contracts from "./index.js";
 declare module "@nomicfoundation/hardhat-ethers/types" {
   interface HardhatEthersHelpers extends HardhatEthersHelpersBase {
   getContractFactory(name: 'BeneficiaryRegistry', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.BeneficiaryRegistry__factory>
-getContractFactory(name: 'MockVND', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockVND__factory>
 getContractFactory(name: 'ReliefVault', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ReliefVault__factory>
+getContractFactory(name: 'MockVND', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockVND__factory>
 
   getContractAt(name: 'BeneficiaryRegistry', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.BeneficiaryRegistry>
-getContractAt(name: 'MockVND', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockVND>
 getContractAt(name: 'ReliefVault', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ReliefVault>
+getContractAt(name: 'MockVND', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockVND>
 
   deployContract(name: 'BeneficiaryRegistry', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.BeneficiaryRegistry>
-deployContract(name: 'MockVND', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockVND>
 deployContract(name: 'ReliefVault', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReliefVault>
+deployContract(name: 'MockVND', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockVND>
 
   deployContract(name: 'BeneficiaryRegistry', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.BeneficiaryRegistry>
-deployContract(name: 'MockVND', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockVND>
 deployContract(name: 'ReliefVault', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReliefVault>
+deployContract(name: 'MockVND', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockVND>
 
     // default types
     getContractFactory(

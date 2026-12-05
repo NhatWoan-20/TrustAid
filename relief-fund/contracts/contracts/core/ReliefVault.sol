@@ -79,7 +79,9 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
     // ==================== Proposal State Variables ====================
     uint64 public proposalCount;
     mapping(uint64 => Proposal) public proposals;
+    mapping(uint64 => bytes) public proposalPayloads;
     mapping(uint64 => mapping(address => bool)) public approvals;
+    mapping(uint64 => mapping(address => bool)) public hasBeenApprover;
     mapping(uint64 => address[]) public approversList;
     mapping(bytes32 => bool) public nullifierUsed;
 
@@ -258,11 +260,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
 
     // ==================== External Functions ====================
 
-    /**
-     * @dev Chỉ deployer (trước khi renounce) hoặc Vault (qua proposal) có thể gọi
-     */
-    function addSigner(address _signer, uint32 _orgId) external {
-        require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender), "NotAdmin");
+    function _addSigner(address _signer, uint32 _orgId) internal {
         require(getRoleMemberCount(SIGNER_ROLE) < MAX_SIGNERS, "MaxSignersExceeded");
         require(_signer != address(0), "ZeroAddress");
         require(!hasRole(SIGNER_ROLE, _signer), "AlreadySigner");
@@ -274,8 +272,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         emit SignerAdded(_signer, _orgId, signerSetVersion);
     }
 
-    function removeSigner(address _signer) external {
-        require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender), "NotAdmin");
+    function _removeSigner(address _signer) internal {
         require(hasRole(SIGNER_ROLE, _signer), "NotSigner");
         require(getRoleMemberCount(SIGNER_ROLE) > 2, "MinSignersRequired");
 
@@ -283,6 +280,19 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         signerOrgId[_signer] = 0;
         _incrementSignerSetVersion();
         emit SignerRemoved(_signer, signerSetVersion);
+    }
+
+    /**
+     * @dev Chỉ deployer (trước khi renounce) hoặc Vault (qua proposal) có thể gọi
+     */
+    function addSigner(address _signer, uint32 _orgId) external {
+        require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender), "NotAdmin");
+        _addSigner(_signer, _orgId);
+    }
+
+    function removeSigner(address _signer) external {
+        require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender), "NotAdmin");
+        _removeSigner(_signer);
     }
 
     function setMaxSignersPerOrg(uint32 _newLimit) external {
@@ -326,6 +336,8 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
             signerSetVersion: signerSetVersion
         });
 
+        proposalPayloads[id] = payload;
+
         emit ProposalCreated(id, pType, msg.sender, payloadHash, evidenceRoot, metadataURI, tier);
         return id;
     }
@@ -339,7 +351,10 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         require(msg.sender != prop.proposer, "ProposerCannotApprove");
 
         approvals[id][msg.sender] = true;
-        approversList[id].push(msg.sender);
+        if (!hasBeenApprover[id][msg.sender]) {
+            hasBeenApprover[id][msg.sender] = true;
+            approversList[id].push(msg.sender);
+        }
 
         emit Approved(id, msg.sender, 0, signerSetVersion);
     }
@@ -372,7 +387,10 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         require(SignatureChecker.isValidSignatureNow(signer, hash, sig), "BadSignature");
 
         approvals[id][signer] = true;
-        approversList[id].push(signer);
+        if (!hasBeenApprover[id][signer]) {
+            hasBeenApprover[id][signer] = true;
+            approversList[id].push(signer);
+        }
 
         emit Approved(id, signer, 1, signerSetVersion);
     }
@@ -427,19 +445,64 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         require(validApprovals(id) >= threshold, "QuorumNotMet");
 
         if (prop.flagged) {
-            // Check if extension elapsed
-            require(block.timestamp >= prop.eta + FLAG_EXTENSION, "FlaggedExtensionActive");
+            // Check if eta (already extended) has passed
+            require(block.timestamp >= prop.eta, "FlaggedExtensionActive");
         }
 
         prop.status = 2; // Executed
 
         // Handle execution based on proposal type
         if (prop.pType == ProposalType.DISBURSE) {
-            // Decode payload and execute transfer
-            // (Payload can be decoded or handled via internal execution)
-        }
+            DisbursePayload memory dp = abi.decode(proposalPayloads[id], (DisbursePayload));
+            bytes32 storedRoot = registry.registryRoots(dp.registryVersion);
+            require(registry.isRootValid(dp.registryVersion, storedRoot), "RegistryRootNotValid");
+            require(!nullifierUsed[dp.nullifierHash], "NullifierAlreadyUsed");
+            nullifierUsed[dp.nullifierHash] = true;
 
-        emit Executed(id, keccak256(abi.encode(block.chainid, address(this), id, prop.payloadHash)), 0, address(0), uint64(block.timestamp));
+            require(campaignBalance[dp.campaignId] >= dp.amount, "InsufficientCampaignBalance");
+            campaignBalance[dp.campaignId] -= dp.amount;
+
+            IERC20(dp.token).safeTransfer(dp.payout, dp.amount);
+
+            bytes32 receiptHash = keccak256(
+                abi.encode(
+                    block.chainid,
+                    address(this),
+                    id,
+                    dp.campaignId,
+                    dp.token,
+                    dp.amount,
+                    dp.payout,
+                    prop.evidenceRoot,
+                    dp.nullifierHash,
+                    uint64(block.timestamp)
+                )
+            );
+
+            emit Executed(id, receiptHash, dp.amount, dp.payout, uint64(block.timestamp));
+        } else if (prop.pType == ProposalType.SET_REGISTRY_ROOT) {
+            (uint32 version, bytes32 root) = abi.decode(proposalPayloads[id], (uint32, bytes32));
+            registry.setRegistryRoot(version, root);
+            bytes32 receiptHash = keccak256(abi.encode(block.chainid, address(this), id, prop.payloadHash));
+            emit Executed(id, receiptHash, 0, address(0), uint64(block.timestamp));
+        } else if (prop.pType == ProposalType.ADD_SIGNER) {
+            (address signer, uint32 orgId) = abi.decode(proposalPayloads[id], (address, uint32));
+            _addSigner(signer, orgId);
+            bytes32 receiptHash = keccak256(abi.encode(block.chainid, address(this), id, prop.payloadHash));
+            emit Executed(id, receiptHash, 0, address(0), uint64(block.timestamp));
+        } else if (prop.pType == ProposalType.REMOVE_SIGNER) {
+            (address signer) = abi.decode(proposalPayloads[id], (address));
+            _removeSigner(signer);
+            bytes32 receiptHash = keccak256(abi.encode(block.chainid, address(this), id, prop.payloadHash));
+            emit Executed(id, receiptHash, 0, address(0), uint64(block.timestamp));
+        } else if (prop.pType == ProposalType.UNPAUSE) {
+            _unpause();
+            bytes32 receiptHash = keccak256(abi.encode(block.chainid, address(this), id, prop.payloadHash));
+            emit Executed(id, receiptHash, 0, address(0), uint64(block.timestamp));
+        } else {
+            bytes32 receiptHash = keccak256(abi.encode(block.chainid, address(this), id, prop.payloadHash));
+            emit Executed(id, receiptHash, 0, address(0), uint64(block.timestamp));
+        }
     }
 
     function cancel(uint64 id) external {

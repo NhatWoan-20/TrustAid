@@ -6,7 +6,7 @@ import type { TypedContractEvent, TypedDeferredTopicFilter, TypedEventLog, Typed
   
 
   export interface ReliefVaultInterface extends Interface {
-    getFunction(nameOrSignature: "APPROVE_TYPEHASH" | "AUDITOR_ROLE" | "DEFAULT_ADMIN_ROLE" | "EMERGENCY_REMOVE_COOLDOWN" | "FLAG_EXTENSION" | "GRACE_PERIOD" | "GUARDIAN_ROLE" | "MAX_SIGNERS" | "MIN_CONFIG_THRESHOLD_BPS" | "MIN_DELAY" | "PENDING_TTL" | "PROPOSER_ROLE" | "SIGNER_ROLE" | "addSigner" | "approvals" | "approve" | "approveBySig" | "approversList" | "campaignBalance" | "campaigns" | "cancel" | "createCampaign" | "createProposal" | "donate" | "donationNonce" | "eip712Domain" | "execute" | "flag" | "getActiveSigners" | "getActiveSignersCount" | "getOrgSignerCount" | "getRoleAdmin" | "getRoleMember" | "getRoleMemberCount" | "getRoleMembers" | "grantRole" | "hasRole" | "isAuditor" | "isGuardian" | "isProposer" | "isSigner" | "lastEmergencyRemove" | "maxSignersPerOrg" | "nullifierUsed" | "paused" | "proposalCount" | "proposals" | "queue" | "registry" | "removeSigner" | "renounceDeployerRoles" | "renounceRole" | "revokeApproval" | "revokeRole" | "setMaxSignersPerOrg" | "signerOrgId" | "signerSetVersion" | "supportsInterface" | "token" | "totalDonated" | "validApprovals" | "veto"): FunctionFragment;
+    getFunction(nameOrSignature: "APPROVE_TYPEHASH" | "AUDITOR_ROLE" | "DEFAULT_ADMIN_ROLE" | "EMERGENCY_REMOVE_COOLDOWN" | "FLAG_EXTENSION" | "GRACE_PERIOD" | "GUARDIAN_ROLE" | "MAX_SIGNERS" | "MIN_CONFIG_THRESHOLD_BPS" | "MIN_DELAY" | "PENDING_TTL" | "PROPOSER_ROLE" | "SIGNER_ROLE" | "addSigner" | "approvals" | "approve" | "approveBySig" | "approversList" | "campaignBalance" | "campaigns" | "cancel" | "createCampaign" | "createProposal" | "donate" | "donationNonce" | "eip712Domain" | "execute" | "flag" | "getActiveSigners" | "getActiveSignersCount" | "getOrgSignerCount" | "getRoleAdmin" | "getRoleMember" | "getRoleMemberCount" | "getRoleMembers" | "grantRole" | "hasBeenApprover" | "hasRole" | "isAuditor" | "isGuardian" | "isProposer" | "isSigner" | "lastEmergencyRemove" | "maxSignersPerOrg" | "nullifierUsed" | "paused" | "proposalCount" | "proposalPayloads" | "proposals" | "queue" | "registry" | "removeSigner" | "renounceDeployerRoles" | "renounceRole" | "revokeApproval" | "revokeRole" | "setMaxSignersPerOrg" | "signerOrgId" | "signerSetVersion" | "supportsInterface" | "token" | "totalDonated" | "validApprovals" | "veto"): FunctionFragment;
 
     getEvent(nameOrSignatureOrTopic: "ApprovalRevoked" | "Approved" | "CampaignCreated" | "Cancelled" | "Donated" | "EIP712DomainChanged" | "EmergencySignerRemoved" | "Executed" | "Expired" | "Flagged" | "OrgLimitUpdated" | "Paused" | "ProposalCreated" | "Queued" | "RoleAdminChanged" | "RoleGranted" | "RoleRevoked" | "SignerAdded" | "SignerRemoved" | "SignerSetVersionIncremented" | "Unpaused" | "Vetoed"): EventFragment;
 
@@ -46,6 +46,7 @@ encodeFunctionData(functionFragment: 'getRoleMember', values: [BytesLike, BigNum
 encodeFunctionData(functionFragment: 'getRoleMemberCount', values: [BytesLike]): string;
 encodeFunctionData(functionFragment: 'getRoleMembers', values: [BytesLike]): string;
 encodeFunctionData(functionFragment: 'grantRole', values: [BytesLike, AddressLike]): string;
+encodeFunctionData(functionFragment: 'hasBeenApprover', values: [BigNumberish, AddressLike]): string;
 encodeFunctionData(functionFragment: 'hasRole', values: [BytesLike, AddressLike]): string;
 encodeFunctionData(functionFragment: 'isAuditor', values: [AddressLike]): string;
 encodeFunctionData(functionFragment: 'isGuardian', values: [AddressLike]): string;
@@ -56,6 +57,7 @@ encodeFunctionData(functionFragment: 'maxSignersPerOrg', values?: undefined): st
 encodeFunctionData(functionFragment: 'nullifierUsed', values: [BytesLike]): string;
 encodeFunctionData(functionFragment: 'paused', values?: undefined): string;
 encodeFunctionData(functionFragment: 'proposalCount', values?: undefined): string;
+encodeFunctionData(functionFragment: 'proposalPayloads', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'proposals', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'queue', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'registry', values?: undefined): string;
@@ -109,6 +111,7 @@ decodeFunctionResult(functionFragment: 'getRoleMember', data: BytesLike): Result
 decodeFunctionResult(functionFragment: 'getRoleMemberCount', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'getRoleMembers', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'grantRole', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'hasBeenApprover', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'hasRole', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'isAuditor', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'isGuardian', data: BytesLike): Result;
@@ -119,6 +122,7 @@ decodeFunctionResult(functionFragment: 'maxSignersPerOrg', data: BytesLike): Res
 decodeFunctionResult(functionFragment: 'nullifierUsed', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'paused', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'proposalCount', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'proposalPayloads', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'proposals', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'queue', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'registry', data: BytesLike): Result;
@@ -724,6 +728,14 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     
 
     
+    hasBeenApprover: TypedContractMethod<
+      [arg0: BigNumberish, arg1: AddressLike, ],
+      [boolean],
+      'view'
+    >
+    
+
+    
     hasRole: TypedContractMethod<
       [role: BytesLike, account: AddressLike, ],
       [boolean],
@@ -799,6 +811,14 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     proposalCount: TypedContractMethod<
       [],
       [bigint],
+      'view'
+    >
+    
+
+    
+    proposalPayloads: TypedContractMethod<
+      [arg0: BigNumberish, ],
+      [string],
       'view'
     >
     
@@ -1114,6 +1134,11 @@ getFunction(nameOrSignature: 'grantRole'): TypedContractMethod<
       [void],
       'nonpayable'
     >;
+getFunction(nameOrSignature: 'hasBeenApprover'): TypedContractMethod<
+      [arg0: BigNumberish, arg1: AddressLike, ],
+      [boolean],
+      'view'
+    >;
 getFunction(nameOrSignature: 'hasRole'): TypedContractMethod<
       [role: BytesLike, account: AddressLike, ],
       [boolean],
@@ -1162,6 +1187,11 @@ getFunction(nameOrSignature: 'paused'): TypedContractMethod<
 getFunction(nameOrSignature: 'proposalCount'): TypedContractMethod<
       [],
       [bigint],
+      'view'
+    >;
+getFunction(nameOrSignature: 'proposalPayloads'): TypedContractMethod<
+      [arg0: BigNumberish, ],
+      [string],
       'view'
     >;
 getFunction(nameOrSignature: 'proposals'): TypedContractMethod<
