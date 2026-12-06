@@ -11,12 +11,14 @@
 **Spec:** `docs/02-smart-contracts.md`
 
 ## Global Constraints
+
 - Solidity ^0.8.24, Hardhat + TypeScript, OpenZeppelin Contracts 5.x, ethers v6.
 - No upgradeable proxy patterns.
 - TypeScript `strict: true`, strict input validation, `bigint`/string for amounts (MockVND decimals = 0).
 - Coverage ≥ 90% line / 85% branch, Slither clean High.
 
 ## Review Focus
+
 1. **Nullifier Double-Spend:** Ensure each nullifierHash can only be executed once (Invariant I2).
 2. **Quorum & Signer Set Version:** Ensure validApprovals count ignores removed signers and respects `signerSetVersion` updates.
 3. **Internal Accounting Invariants:** Ensure `Σ executed + Σ reserved ≤ Σ donated` (I1) and Vault token balance ≥ internal accounting (I10).
@@ -28,10 +30,12 @@
 ### Task 1: BeneficiaryRegistry Contract
 
 **Files:**
+
 - Create: `contracts/contracts/core/BeneficiaryRegistry.sol`
 - Test: `contracts/test/BeneficiaryRegistry.test.ts`
 
 **Interfaces:**
+
 - Produces: `BeneficiaryRegistry(address vault)` contract with `setRegistryRoot(uint32 version, bytes32 root)`, `revokeRegistryRoot(uint32 version)`, `isRootValid(uint32 version, bytes32 root)`, `registryRoots(uint32 version)`, `registryRevoked(uint32 version)`.
 
 - [ ] **Step 1: Write the failing test in `contracts/test/BeneficiaryRegistry.test.ts`**
@@ -72,7 +76,9 @@ describe("BeneficiaryRegistry", function () {
 
   it("should revert when non-vault tries to set root", async function () {
     const root = "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef";
-    await expect(registry.connect(nonVault).setRegistryRoot(1, root)).to.be.revertedWith("NotVault");
+    await expect(registry.connect(nonVault).setRegistryRoot(1, root)).to.be.revertedWith(
+      "NotVault",
+    );
   });
 });
 ```
@@ -103,10 +109,12 @@ git commit -m "feat(contracts): add BeneficiaryRegistry and tests"
 ### Task 2: ReliefVault Campaigns & Donations
 
 **Files:**
+
 - Modify: `contracts/contracts/core/ReliefVault.sol`
 - Test: `contracts/test/ReliefVault/LayerB_donations.test.ts`
 
 **Interfaces:**
+
 - Consumes: `BeneficiaryRegistry` address, `MockVND` address.
 - Produces: `createCampaign(...)`, `donate(uint32 campaignId, uint256 amount, bytes32 donorCommitment)`, campaign tracking, internal balances (Invariants I1, I10).
 
@@ -142,7 +150,7 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
       [signers[4].address],
       [signers[5].address],
       await mockVND.getAddress(),
-      await registry.getAddress()
+      await registry.getAddress(),
     );
 
     // Give donor tokens and approve vault
@@ -152,8 +160,10 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
 
   it("should create campaign and allow donations updating internal balances", async function () {
     await vault.createCampaign(1, await mockVND.getAddress(), 5_000_000n, "ipfs://campaign1");
-    
-    await vault.connect(donor).donate(1, 1_000_000n, "0x0000000000000000000000000000000000000000000000000000000000000000");
+
+    await vault
+      .connect(donor)
+      .donate(1, 1_000_000n, "0x0000000000000000000000000000000000000000000000000000000000000000");
 
     expect(await vault.campaignBalance(1)).to.equal(1_000_000n);
     expect(await vault.totalDonated()).to.equal(1_000_000n);
@@ -187,10 +197,12 @@ git commit -m "feat(contracts): add campaigns and donations to ReliefVault"
 ### Task 3: ReliefVault Proposals, Tiers, Quorum & Timelock
 
 **Files:**
+
 - Modify: `contracts/contracts/core/ReliefVault.sol`
 - Test: `contracts/test/ReliefVault/LayerB_proposals.test.ts`
 
 **Interfaces:**
+
 - Produces: Proposal lifecycle (`createProposal`, `approve`, `revokeApproval`, `queue`, `execute`, `cancel`, `veto`, `flag`), tier calculation, quorum check, timelock queue/execute, `approveBySig` (EIP-712).
 
 - [ ] **Step 1: Write the failing test in `contracts/test/ReliefVault/LayerB_proposals.test.ts`**
@@ -230,7 +242,7 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
       [signers[7].address],
       [signers[8].address],
       await mockVND.getAddress(),
-      await registry.getAddress()
+      await registry.getAddress(),
     );
 
     // Grant proposer role
@@ -245,15 +257,42 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
 
     // Create proposal (DISBURSE)
     const payload = ethers.AbiCoder.defaultAbiCoder().encode(
-      ["uint32", "address", "uint256", "address", "uint8", "uint32", "uint32", "bytes32", "uint256[2]", "uint256[2][2]", "uint256[2]"],
-      [1, await mockVND.getAddress(), 100_000n, signers[9].address, 1, 1, 1, ethers.ZeroHash, [0,0], [[0,0],[0,0]], [0,0]]
+      [
+        "uint32",
+        "address",
+        "uint256",
+        "address",
+        "uint8",
+        "uint32",
+        "uint32",
+        "bytes32",
+        "uint256[2]",
+        "uint256[2][2]",
+        "uint256[2]",
+      ],
+      [
+        1,
+        await mockVND.getAddress(),
+        100_000n,
+        signers[9].address,
+        1,
+        1,
+        1,
+        ethers.ZeroHash,
+        [0, 0],
+        [
+          [0, 0],
+          [0, 0],
+        ],
+        [0, 0],
+      ],
     );
 
     await vault.connect(proposer).createProposal(
       0, // DISBURSE
       payload,
       ethers.ZeroHash,
-      "ipfs://p1"
+      "ipfs://p1",
     );
 
     // Approve by signer1, signer2, signer3 (Tier 1 requires 3/5)

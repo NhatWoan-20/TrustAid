@@ -45,7 +45,9 @@ describe("BeneficiaryRegistry", function () {
 
     it("should revert when non-vault tries to set registry root", async function () {
       const registryAsNonVault = registry.connect(nonVault);
-      await expect(registryAsNonVault.setRegistryRoot(1, sampleRoot)).to.be.revertedWith("NotVault");
+      await expect(registryAsNonVault.setRegistryRoot(1, sampleRoot)).to.be.revertedWith(
+        "NotVault",
+      );
     });
 
     it("should revert when setting zero root", async function () {
