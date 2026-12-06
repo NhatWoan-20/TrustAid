@@ -1,10 +1,165 @@
-// Schema tối thiểu của Phase 0. Các model (proposal, beneficiary, audit log...)
-// được thêm ở Phase 3 theo docs/05.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
 generator client {
   provider = "prisma-client-js"
 }
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+model ChainCursor {
+  id        Int    @id @default(1)
+  lastBlock BigInt
+  lastHash  String
+}
+
+model Campaign {
+  id           Int      @id @default(autoincrement())
+  name         String
+  region       String
+  token        String
+  budget       Decimal
+  metadataHash String
+  active       Boolean  @default(true)
+}
+
+model Donation {
+  id               String   @id // txHash-logIndex
+  campaignId       Int
+  amount           Decimal
+  donor            String?
+  donorCommitment  String?
+  block            BigInt
+  txHash           String
+  ts               DateTime @default(now())
+
+  @@index([campaignId, block])
+}
+
+model Proposal {
+  id             Int        @id @default(autoincrement())
+  type           String
+  status         String     @default("PENDING")
+  proposer       String
+  tier           Int        @default(1)
+  payloadHash    String
+  evidenceRoot   String
+  metadataURI    String
+  eta            DateTime?
+  flagged        Boolean    @default(false)
+  receiptHash    String?
+  nullifierHash  String?
+  amount         Decimal?
+  payout         String?
+  campaignId     Int?
+  categoryId     Int?
+  createdBlock   BigInt
+  updatedBlock   BigInt
+  approvals      Approval[]
+}
+
+model Approval {
+  proposalId Int
+  signer     String
+  via        String
+  block      BigInt
+  revokedAt  DateTime?
+  proposal   Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, signer])
+}
+
+model Signer {
+  address String  @id
+  orgId   Int
+  orgName String
+  active  Boolean @default(true)
+}
+
+model RegistryVersion {
+  version               Int     @id
+  root                  String
+  leafCount             Int
+  revoked               Boolean @default(false)
+  publishedFileHash     String
+}
+
+model Beneficiary {
+  id              String    @id @default(uuid())
+  registryVersion Int?
+  leafIndex       Int?
+  leaf            String
+  piiEnc          Bytes
+  piiNonce        Bytes
+  piiTag          Bytes
+  dekWrapped      Bytes
+  kekId           String
+  secretEnc       Bytes
+  secretNonce     Bytes
+  secretTag       Bytes
+  entitlementCap  BigInt
+  regionCode      Int
+  claimCodeHash   String?
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+}
+
+model EvidenceFile {
+  id              String  @id @default(uuid())
+  proposalDraftId String?
+  proposalId      Int?
+  docType         String
+  fileHash        String
+  leafHash        String
+  storageKey      String
+  redacted        Boolean @default(false)
+  createdBy       String
+}
+
+model AuditLog {
+  seq       BigInt   @id @default(autoincrement())
+  ts        DateTime @default(now())
+  actor     String
+  action    String
+  subjectRef String
+  metaJson  Json
+  prevHash  String
+  hash      String
+}
+
+model Anchor {
+  id        Int      @id @default(autoincrement())
+  kind      String
+  root      String
+  fromSeq   BigInt
+  toSeq     BigInt
+  txHash    String
+  ts        DateTime @default(now())
+}
+
+model Alert {
+  id         String   @id @default(uuid())
+  rule       String
+  severity   String
+  proposalId Int?
+  detailJson Json
+  ts         DateTime @default(now())
+  ackBy      String?
+}
+
+model OffchainSignature {
+  proposalId Int
+  signer     String
+  sig        String
+  deadline   BigInt
+  relayed    Boolean @default(false)
+
+  @@id([proposalId, signer])
+}
+
+model DonorReceipt {
+  id          String   @id @default(uuid())
+  commitment  String
+  receiptSigEnc Bytes
+  issuedAt    DateTime @default(now())
 }
