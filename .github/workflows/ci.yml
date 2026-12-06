@@ -67,6 +67,7 @@ jobs:
       - name: Install Circom
         run: |
           curl -L https://github.com/iden3/circom/releases/download/v2.1.6/circom-linux-amd64 -o /usr/local/bin/circom
+          echo "f3958483caaaa0cdd3912df5049e2e635eab4d09b9a66807be9633d547859f12  /usr/local/bin/circom" | sha256sum -c -
           chmod +x /usr/local/bin/circom
           circom --version
 
