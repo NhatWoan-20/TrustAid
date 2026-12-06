@@ -32,7 +32,11 @@ describe("ReliefVault - Layer A: Roles & Signer Management", function () {
     const BeneficiaryRegistry = await ethers.getContractFactory("BeneficiaryRegistry");
     registry = await BeneficiaryRegistry.deploy(owner.address);
 
-    // Deploy ReliefVault with initial signers, orgIds, guardians, auditors, token, registry
+    // Deploy Groth16Verifier
+    const Groth16Verifier = await ethers.getContractFactory("Groth16Verifier");
+    const verifier = await Groth16Verifier.deploy();
+
+    // Deploy ReliefVault with initial signers, orgIds, guardians, auditors, token, registry, verifier
     const ReliefVault = await ethers.getContractFactory("ReliefVault");
     vault = await ReliefVault.deploy(
       [signer1.address, signer2.address],
@@ -40,7 +44,8 @@ describe("ReliefVault - Layer A: Roles & Signer Management", function () {
       [guardian.address],
       [auditor.address],
       await mockVND.getAddress(),
-      await registry.getAddress()
+      await registry.getAddress(),
+      await verifier.getAddress(),
     );
   });
 
@@ -66,7 +71,8 @@ describe("ReliefVault - Layer A: Roles & Signer Management", function () {
     });
 
     it("should set vault as default admin and allow renouncing", async function () {
-      const DEFAULT_ADMIN_ROLE = "0x0000000000000000000000000000000000000000000000000000000000000000";
+      const DEFAULT_ADMIN_ROLE =
+        "0x0000000000000000000000000000000000000000000000000000000000000000";
       expect(await vault.hasRole(DEFAULT_ADMIN_ROLE, await vault.getAddress())).to.be.true;
       expect(await vault.hasRole(DEFAULT_ADMIN_ROLE, owner.address)).to.be.true;
 
@@ -94,9 +100,7 @@ describe("ReliefVault - Layer A: Roles & Signer Management", function () {
     });
 
     it("should revert when exceeding max signers per org", async function () {
-      await expect(
-        vault.addSigner(signer3.address, 1)
-      ).to.be.revertedWith("OrgLimitExceeded");
+      await expect(vault.addSigner(signer3.address, 1)).to.be.revertedWith("OrgLimitExceeded");
     });
 
     it("should revert when adding zero address or duplicate signer", async function () {

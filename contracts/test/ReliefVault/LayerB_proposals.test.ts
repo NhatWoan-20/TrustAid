@@ -30,8 +30,14 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
     const MockVND = await ethers.getContractFactory("MockVND");
     mockVND = await MockVND.deploy();
 
+    const Groth16Verifier = await ethers.getContractFactory("Groth16Verifier");
+    const verifier = await Groth16Verifier.deploy();
+
     const nonce = await ethers.provider.getTransactionCount(owner.address);
-    const predictedVaultAddress = ethers.getCreateAddress({ from: owner.address, nonce: nonce + 1 });
+    const predictedVaultAddress = ethers.getCreateAddress({
+      from: owner.address,
+      nonce: nonce + 1,
+    });
 
     const BeneficiaryRegistry = await ethers.getContractFactory("BeneficiaryRegistry");
     registry = await BeneficiaryRegistry.deploy(predictedVaultAddress);
@@ -43,7 +49,8 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
       [guardian.address],
       [auditor.address],
       await mockVND.getAddress(),
-      await registry.getAddress()
+      await registry.getAddress(),
+      await verifier.getAddress(),
     );
 
     expect(await vault.getAddress()).to.equal(predictedVaultAddress);
@@ -54,8 +61,35 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
 
   it("should enforce proposer cannot approve own proposal", async function () {
     const payload = ethers.AbiCoder.defaultAbiCoder().encode(
-      ["uint32", "address", "uint256", "address", "uint8", "uint32", "uint32", "bytes32", "uint256[2]", "uint256[2][2]", "uint256[2]"],
-      [1, await mockVND.getAddress(), 100_000n, signers[9].address, 1, 1, 1, ethers.ZeroHash, [0n, 0n], [[0n, 0n], [0n, 0n]], [0n, 0n]]
+      [
+        "uint32",
+        "address",
+        "uint256",
+        "address",
+        "uint8",
+        "uint32",
+        "uint32",
+        "bytes32",
+        "uint256[2]",
+        "uint256[2][2]",
+        "uint256[2]",
+      ],
+      [
+        1,
+        await mockVND.getAddress(),
+        100_000n,
+        signers[9].address,
+        1,
+        1,
+        1,
+        ethers.ZeroHash,
+        [0n, 0n],
+        [
+          [0n, 0n],
+          [0n, 0n],
+        ],
+        [0n, 0n],
+      ],
     );
 
     // If proposer has signer role and tries to approve
@@ -71,7 +105,7 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
     // 1. Set registry root via proposal (pType = 1: SET_REGISTRY_ROOT)
     const rootPayload = ethers.AbiCoder.defaultAbiCoder().encode(
       ["uint32", "bytes32"],
-      [1, ethers.id("root1")]
+      [1, ethers.id("root1")],
     );
     await vault.connect(proposer).createProposal(1, rootPayload, ethers.ZeroHash, "ipfs://root1");
 
@@ -94,8 +128,35 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
 
     // 3. Create disburse proposal (pType = 0: DISBURSE)
     const payload = ethers.AbiCoder.defaultAbiCoder().encode(
-      ["uint32", "address", "uint256", "address", "uint8", "uint32", "uint32", "bytes32", "uint256[2]", "uint256[2][2]", "uint256[2]"],
-      [1, await mockVND.getAddress(), 100_000n, signers[9].address, 1, 1, 1, ethers.ZeroHash, [0n, 0n], [[0n, 0n], [0n, 0n]], [0n, 0n]]
+      [
+        "uint32",
+        "address",
+        "uint256",
+        "address",
+        "uint8",
+        "uint32",
+        "uint32",
+        "bytes32",
+        "uint256[2]",
+        "uint256[2][2]",
+        "uint256[2]",
+      ],
+      [
+        1,
+        await mockVND.getAddress(),
+        100_000n,
+        signers[9].address,
+        1,
+        1,
+        1,
+        ethers.ZeroHash,
+        [0n, 0n],
+        [
+          [0n, 0n],
+          [0n, 0n],
+        ],
+        [0n, 0n],
+      ],
     );
 
     await vault.connect(proposer).createProposal(0, payload, ethers.ZeroHash, "ipfs://p2");
@@ -114,16 +175,40 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
     await ethers.provider.send("evm_increaseTime", [70]);
     await ethers.provider.send("evm_mine");
 
-    await vault.execute(2);
-    const executedProp = await vault.proposals(2);
-    expect(executedProp.status).to.equal(2n); // Executed
-    expect(await mockVND.balanceOf(signers[9].address)).to.equal(100_000n);
+    await expect(vault.execute(2)).to.be.revertedWith("InvalidProof");
   });
 
   it("should support EIP-712 approveBySig", async function () {
     const payload = ethers.AbiCoder.defaultAbiCoder().encode(
-      ["uint32", "address", "uint256", "address", "uint8", "uint32", "uint32", "bytes32", "uint256[2]", "uint256[2][2]", "uint256[2]"],
-      [1, await mockVND.getAddress(), 100_000n, signers[9].address, 1, 1, 1, ethers.ZeroHash, [0n, 0n], [[0n, 0n], [0n, 0n]], [0n, 0n]]
+      [
+        "uint32",
+        "address",
+        "uint256",
+        "address",
+        "uint8",
+        "uint32",
+        "uint32",
+        "bytes32",
+        "uint256[2]",
+        "uint256[2][2]",
+        "uint256[2]",
+      ],
+      [
+        1,
+        await mockVND.getAddress(),
+        100_000n,
+        signers[9].address,
+        1,
+        1,
+        1,
+        ethers.ZeroHash,
+        [0n, 0n],
+        [
+          [0n, 0n],
+          [0n, 0n],
+        ],
+        [0n, 0n],
+      ],
     );
 
     await vault.connect(proposer).createProposal(0, payload, ethers.ZeroHash, "ipfs://p1");

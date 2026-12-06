@@ -10,6 +10,7 @@ import { EIP712 } from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import { SignatureChecker } from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 import { BeneficiaryRegistry } from "./BeneficiaryRegistry.sol";
+import { Groth16Verifier } from "../zk/EligibilityVerifier.sol";
 
 /**
  * @title ReliefVault
@@ -106,6 +107,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
 
     // Beneficiary Registry
     BeneficiaryRegistry public registry;
+    Groth16Verifier public immutable verifier;
 
     // Campaigns & Donations
     mapping(uint32 => Campaign) public campaigns;
@@ -145,7 +147,8 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         address[] memory _initialGuardians,
         address[] memory _initialAuditors,
         address _token,
-        address _registry
+        address _registry,
+        address _verifier
     ) EIP712("ReliefVault", "1") {
         require(_initialSigners.length == _initialOrgIds.length, "LengthMismatch");
         require(_initialSigners.length <= MAX_SIGNERS, "TooManySigners");
@@ -153,6 +156,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
 
         token = IERC20(_token);
         registry = BeneficiaryRegistry(_registry);
+        verifier = Groth16Verifier(_verifier);
 
         // Setup roles
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
@@ -458,6 +462,17 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
             require(registry.isRootValid(dp.registryVersion, storedRoot), "RegistryRootNotValid");
             require(!nullifierUsed[dp.nullifierHash], "NullifierAlreadyUsed");
             nullifierUsed[dp.nullifierHash] = true;
+
+            uint256[7] memory pubSignals = [
+                uint256(storedRoot),
+                uint256(dp.nullifierHash),
+                uint256(dp.campaignId),
+                uint256(dp.roundId),
+                dp.amount,
+                uint256(uint160(dp.payout)),
+                uint256(prop.evidenceRoot) % 21888242871839275222246405745257275088548364400416034343698204186575808495617
+            ];
+            require(verifier.verifyProof(dp.pA, dp.pB, dp.pC, pubSignals), "InvalidProof");
 
             require(campaignBalance[dp.campaignId] >= dp.amount, "InsufficientCampaignBalance");
             campaignBalance[dp.campaignId] -= dp.amount;

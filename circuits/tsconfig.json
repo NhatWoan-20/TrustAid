@@ -5,5 +5,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["test", "scripts"]
+  "include": ["test", "scripts", "types"]
 }

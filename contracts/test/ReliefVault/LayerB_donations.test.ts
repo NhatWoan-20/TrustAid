@@ -22,6 +22,9 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
     const BeneficiaryRegistry = await ethers.getContractFactory("BeneficiaryRegistry");
     registry = await BeneficiaryRegistry.deploy(owner.address); // owner as temporary vault for registry setup
 
+    const Groth16Verifier = await ethers.getContractFactory("Groth16Verifier");
+    const verifier = await Groth16Verifier.deploy();
+
     const ReliefVault = await ethers.getContractFactory("ReliefVault");
     vault = await ReliefVault.deploy(
       [signers[1].address, signers[2].address],
@@ -29,7 +32,8 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
       [signers[4].address],
       [signers[5].address],
       await mockVND.getAddress(),
-      await registry.getAddress()
+      await registry.getAddress(),
+      await verifier.getAddress(),
     );
 
     // Update registry vault pointer to the deployed ReliefVault
@@ -46,6 +50,9 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
     const BeneficiaryRegistry = await ethers.getContractFactory("BeneficiaryRegistry");
     const registryReal = await BeneficiaryRegistry.deploy(await vault.getAddress());
 
+    const Groth16Verifier = await ethers.getContractFactory("Groth16Verifier");
+    const verifier = await Groth16Verifier.deploy();
+
     const ReliefVault = await ethers.getContractFactory("ReliefVault");
     const signers = await ethers.getSigners();
     const vaultReal = await ReliefVault.deploy(
@@ -54,7 +61,8 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
       [signers[4].address],
       [signers[5].address],
       await mockVND.getAddress(),
-      await registryReal.getAddress()
+      await registryReal.getAddress(),
+      await verifier.getAddress(),
     );
 
     await vaultReal.createCampaign(1, await mockVND.getAddress(), 5_000_000n, "ipfs://campaign1");
