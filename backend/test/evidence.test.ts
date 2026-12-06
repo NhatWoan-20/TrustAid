@@ -3,11 +3,10 @@ import {
   processEvidenceUpload,
   computeEvidenceRoot,
 } from "../src/modules/evidence/evidence.service";
-import crypto from "crypto";
 
 describe("Phase 3 Step 7: Evidence Upload & Merkle Root", () => {
   it("processes valid evidence upload safely", () => {
-    const dummyBuffer = Buffer.from("fake pdf content");
+    const dummyBuffer = Buffer.from("%PDF-1.4 fake pdf content");
     const result = processEvidenceUpload({
       mimetype: "application/pdf",
       size: dummyBuffer.length,
@@ -21,7 +20,7 @@ describe("Phase 3 Step 7: Evidence Upload & Merkle Root", () => {
     expect(result.storageKey).toContain("invoice");
   });
 
-  it("rejects invalid MIME type or oversized files", () => {
+  it("rejects invalid MIME type or oversized files or invalid magic bytes", () => {
     const dummyBuffer = Buffer.from("bad content");
     expect(() =>
       processEvidenceUpload({
@@ -32,6 +31,29 @@ describe("Phase 3 Step 7: Evidence Upload & Merkle Root", () => {
         createdBy: "0x1234...",
       }),
     ).toThrow(/Invalid MIME type/);
+
+    // Invalid magic bytes for PDF
+    expect(() =>
+      processEvidenceUpload({
+        mimetype: "application/pdf",
+        size: dummyBuffer.length,
+        buffer: dummyBuffer,
+        docType: "invoice",
+        createdBy: "0x1234...",
+      }),
+    ).toThrow(/File signature/);
+
+    // Invalid docType characters
+    const validPdfBuffer = Buffer.from("%PDF-1.4 valid");
+    expect(() =>
+      processEvidenceUpload({
+        mimetype: "application/pdf",
+        size: validPdfBuffer.length,
+        buffer: validPdfBuffer,
+        docType: "invoice/bad",
+        createdBy: "0x1234...",
+      }),
+    ).toThrow(/Invalid document type/);
   });
 
   it("computes evidence root from leaf hashes", () => {

@@ -2,11 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   encryptPii,
   decryptPii,
-  canonicalJson,
   createAuditorSealedBox,
   openAuditorSealedBox,
 } from "../src/lib/crypto";
-import { logger } from "../src/lib/logger";
 import pino from "pino";
 import { Writable } from "stream";
 import crypto from "crypto";

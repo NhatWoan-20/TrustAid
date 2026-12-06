@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { BlockchainIndexer } from "../src/jobs/indexer";
 
 describe("Phase 3 Step 4: Viem Indexer & Reorg Guard", () => {

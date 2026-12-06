@@ -1,4 +1,4 @@
-import { poseidonHash, generateMerkleProof } from "@relief/shared";
+import { generateMerkleProof } from "@relief/shared";
 import { keccak256, encodePacked } from "viem";
 
 export class PoseidonMerkleTree {

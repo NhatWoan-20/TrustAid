@@ -8,7 +8,9 @@ export function canonicalJson(value: unknown): string {
     return "[" + value.map(canonicalJson).join(",") + "]";
   }
   const obj = value as Record<string, unknown>;
-  const sortedKeys = Object.keys(obj).sort();
+  const sortedKeys = Object.keys(obj)
+    .filter((key) => obj[key] !== undefined)
+    .sort();
   const pairs = sortedKeys.map((key) => JSON.stringify(key) + ":" + canonicalJson(obj[key]));
   return "{" + pairs.join(",") + "}";
 }
@@ -71,12 +73,13 @@ export function decryptPii(encrypted: EncryptedPiiResult, kek: Buffer): object {
 // Sealed box using RSA-OAEP for auditor
 export function createAuditorSealedBox(
   data: object,
-  publicKey: crypto.KeyExportOptions<"pem"> | crypto.PublicKey,
+  publicKey: crypto.PublicKeyInput | crypto.KeyObject,
 ): Buffer {
   const jsonStr = canonicalJson(data);
   return crypto.publicEncrypt(
     {
-      key: publicKey,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key: publicKey as any,
       padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
       oaepHash: "sha256",
     },
@@ -86,11 +89,12 @@ export function createAuditorSealedBox(
 
 export function openAuditorSealedBox(
   sealed: Buffer,
-  privateKey: crypto.KeyExportOptions<"pem"> | crypto.PrivateKey,
+  privateKey: crypto.PrivateKeyInput | crypto.KeyObject,
 ): object {
   const decrypted = crypto.privateDecrypt(
     {
-      key: privateKey,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      key: privateKey as any,
       padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
       oaepHash: "sha256",
     },

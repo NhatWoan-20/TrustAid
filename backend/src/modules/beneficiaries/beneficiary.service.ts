@@ -5,12 +5,12 @@ import { PoseidonMerkleTree } from "../../lib/merkle";
 
 export const BeneficiaryCsvRowSchema = z.object({
   fullName: z.string().min(1),
-  cccd: z.string().min(9),
+  cccd: z.string().regex(/^\d{9,12}$/, "Invalid CCCD format"),
   phone: z.string().min(8),
   address: z.string().min(1),
   salt: z.string().min(1),
-  entitlementCap: z.string().min(1),
-  regionCode: z.string().min(1),
+  entitlementCap: z.string().regex(/^\d+$/, "Invalid entitlement cap"),
+  regionCode: z.string().regex(/^\d+$/, "Invalid region code"),
 });
 
 export async function processBeneficiaryImport(

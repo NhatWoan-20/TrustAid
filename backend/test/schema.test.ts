@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  ProposalPublicDto,
-  CampaignPublicDto,
-  DonationPublicDto,
-  EvidencePublicDto,
-} from "../src/lib/public-dtos";
+import { ProposalPublicDto, CampaignPublicDto } from "../src/lib/public-dtos";
 
 describe("Phase 3 Step 1: Schema & Public DTOs", () => {
   it("validates campaign public DTO", () => {

@@ -1,0 +1,131 @@
+import { keccak256, toBytes } from "viem";
+import type { PrismaClient } from "@prisma/client";
+
+export interface AuditLogInput {
+  actor: string;
+  action: string;
+  subjectRef: string;
+  metaJson: Record<string, unknown>;
+}
+
+export interface AuditLogRecord {
+  seq: bigint | number;
+  actor: string;
+  action: string;
+  subjectRef: string;
+  metaJson: Record<string, unknown>;
+  prevHash: string;
+  hash: string;
+}
+
+export function computeAuditHash(
+  prevHash: string,
+  actor: string,
+  action: string,
+  subjectRef: string,
+  metaJson: Record<string, unknown>,
+): string {
+  const rawString = `${prevHash}:${actor}:${action}:${subjectRef}:${JSON.stringify(metaJson)}`;
+  return keccak256(toBytes(rawString));
+}
+
+export async function recordAuditLog(input: AuditLogInput, prisma: PrismaClient) {
+  const lastLog = await prisma.auditLog.findFirst({
+    orderBy: { seq: "desc" },
+  });
+
+  const prevHash =
+    lastLog?.hash ?? "0x0000000000000000000000000000000000000000000000000000000000000000";
+  const hash = computeAuditHash(
+    prevHash,
+    input.actor,
+    input.action,
+    input.subjectRef,
+    input.metaJson,
+  );
+
+  return prisma.auditLog.create({
+    data: {
+      actor: input.actor,
+      action: input.action,
+      subjectRef: input.subjectRef,
+      metaJson: input.metaJson as object,
+      prevHash,
+      hash,
+    },
+  });
+}
+
+export async function verifyAuditChain(prismaOrLogs: PrismaClient | AuditLogRecord[]) {
+  let logs: AuditLogRecord[];
+  if (Array.isArray(prismaOrLogs)) {
+    logs = prismaOrLogs;
+  } else {
+    const rawLogs = await prismaOrLogs.auditLog.findMany({
+      orderBy: { seq: "asc" },
+    });
+    logs = rawLogs.map((l) => ({
+      seq: l.seq,
+      actor: l.actor,
+      action: l.action,
+      subjectRef: l.subjectRef,
+      metaJson: (l.metaJson && typeof l.metaJson === "object" && !Array.isArray(l.metaJson)
+        ? l.metaJson
+        : {}) as Record<string, unknown>,
+      prevHash: l.prevHash,
+      hash: l.hash,
+    }));
+  }
+
+  let expectedPrevHash = "0x0000000000000000000000000000000000000000000000000000000000000000";
+
+  for (const log of logs) {
+    if (log.prevHash !== expectedPrevHash) {
+      return {
+        valid: false,
+        checkedCount: logs.indexOf(log),
+        errorAtSeq: Number(log.seq),
+        reason: "PrevHash mismatch",
+      };
+    }
+
+    const computedHash = computeAuditHash(
+      log.prevHash,
+      log.actor,
+      log.action,
+      log.subjectRef,
+      log.metaJson,
+    );
+
+    if (log.hash !== computedHash) {
+      return {
+        valid: false,
+        checkedCount: logs.indexOf(log),
+        errorAtSeq: Number(log.seq),
+        reason: "Hash mismatch",
+      };
+    }
+
+    expectedPrevHash = log.hash;
+  }
+
+  return {
+    valid: true,
+    checkedCount: logs.length,
+  };
+}
+
+export async function anchorAuditLogs(
+  params: { kind: string; txHash: string; fromSeq: bigint; toSeq: bigint },
+  prisma: PrismaClient,
+) {
+  return prisma.anchor.create({
+    data: {
+      kind: params.kind,
+      root: params.txHash,
+      fromSeq: params.fromSeq,
+      toSeq: params.toSeq,
+      txHash: params.txHash,
+    },
+  });
+}
