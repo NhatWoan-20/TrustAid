@@ -4,7 +4,18 @@ import prettier from "eslint-config-prettier";
 
 /** Cấu hình ESLint flat dùng chung cho mọi workspace (trừ web, có config riêng). */
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/.next/**", "**/coverage/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "**/.next/**",
+      "**/coverage/**",
+      "**/build/**",
+      "**/artifacts/**",
+      "**/types/**",
+      "**/typechain-types/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
@@ -12,6 +23,13 @@ export default tseslint.config(
     rules: {
       eqeqeq: ["error", "always"],
       "no-console": "error",
+    },
+  },
+  {
+    files: ["**/*.test.ts", "**/test/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-expressions": "off",
     },
   },
 );

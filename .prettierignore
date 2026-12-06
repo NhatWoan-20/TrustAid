@@ -9,3 +9,9 @@ package-lock.json
 circuits/build
 circuits/ptau
 circuits/zkey
+contracts/types
+**/types
+**/artifacts
+**/build
+.superpowers
+contracts/.superpowers
