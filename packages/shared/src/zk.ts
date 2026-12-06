@@ -1,5 +1,6 @@
 import { buildPoseidon } from "circomlibjs";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let poseidonFn: any = null;
 
 async function getPoseidon() {
