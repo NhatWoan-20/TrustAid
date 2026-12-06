@@ -64,6 +64,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build --workspace=@relief/shared
 
+      - name: Install Circom
+        run: |
+          curl -L https://github.com/iden3/circom/releases/download/v2.1.6/circom-linux-amd64 -o /usr/local/bin/circom
+          chmod +x /usr/local/bin/circom
+          circom --version
+
       - name: Cache ptau
         uses: actions/cache@v4
         with:
