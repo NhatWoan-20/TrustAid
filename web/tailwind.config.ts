@@ -1,4 +1,3 @@
-import type { Config } from "tailwindcss";
 import { twMerge } from "tailwind-merge";
 
 /** Gộp clsx + tailwind-merge thành hàm tiện ích dùng chung (shadcn pattern). */
@@ -7,7 +6,7 @@ export function cn(...inputs: (string | undefined | null | false)[]): string {
 }
 
 /** Tailwind config chuẩn cho dự án: tiếng Việt, font có subset vietnamese, màu xanh lá minh bạch. */
-const config: Config = {
+const config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}", "./messages/**/*.json"],
   theme: {
     extend: {
