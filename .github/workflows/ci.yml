@@ -42,6 +42,7 @@ jobs:
           cache: npm
 
       - run: npm ci --ignore-scripts
+      - run: npm run build --workspace=@relief/shared
       - run: npm -w @relief/contracts run build
 
       - name: Run Hardhat tests
@@ -61,6 +62,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci --ignore-scripts
+      - run: npm run build --workspace=@relief/shared
 
       - name: Cache ptau
         uses: actions/cache@v4
@@ -101,6 +103,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci --ignore-scripts
+      - run: npm run build --workspace=@relief/shared
       - run: npm -w @relief/backend run test
 
   web:
@@ -117,6 +120,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci --ignore-scripts
+      - run: npm run build --workspace=@relief/shared
       - run: npm -w @relief/web run build || true
         # Phase 0: app is minimal, skip if fails
 
@@ -135,6 +139,7 @@ jobs:
           cache: npm
 
       - run: npm ci --ignore-scripts
+      - run: npm run build --workspace=@relief/shared
 
       - name: Start Hardhat node
         run: npm -w contracts run node &
