@@ -105,6 +105,13 @@ export async function verifyAuditChain(
   } else {
     const batchSize = 5000;
     let skip = options?.skip ?? 0;
+    if (typeof skip !== "number" || Number.isNaN(skip) || skip < 0 || skip > 10000000) {
+      return {
+        valid: false,
+        checkedCount: 0,
+        reason: "Invalid skip offset",
+      };
+    }
 
     if (skip > 0) {
       const prevRecord = await prismaOrLogs.auditLog.findFirst({
@@ -112,9 +119,14 @@ export async function verifyAuditChain(
         skip: skip - 1,
         take: 1,
       });
-      if (prevRecord) {
-        expectedPrevHash = prevRecord.hash;
+      if (!prevRecord) {
+        return {
+          valid: false,
+          checkedCount: 0,
+          reason: "Invalid skip offset: preceding audit record not found",
+        };
       }
+      expectedPrevHash = prevRecord.hash;
     }
 
     let hasMore = true;
