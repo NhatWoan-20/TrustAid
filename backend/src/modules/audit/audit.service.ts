@@ -1,5 +1,6 @@
 import { keccak256, toBytes } from "viem";
 import type { PrismaClient } from "@prisma/client";
+import { canonicalJson } from "../../lib/crypto";
 
 export interface AuditLogInput {
   actor: string;
@@ -25,8 +26,14 @@ export function computeAuditHash(
   subjectRef: string,
   metaJson: Record<string, unknown>,
 ): string {
-  const rawString = `${prevHash}:${actor}:${action}:${subjectRef}:${JSON.stringify(metaJson)}`;
-  return keccak256(toBytes(rawString));
+  const canonicalStr = canonicalJson({
+    prevHash,
+    actor,
+    action,
+    subjectRef,
+    metaJson,
+  });
+  return keccak256(toBytes(canonicalStr));
 }
 
 export async function recordAuditLog(input: AuditLogInput, prisma: PrismaClient) {
@@ -56,13 +63,18 @@ export async function recordAuditLog(input: AuditLogInput, prisma: PrismaClient)
   });
 }
 
-export async function verifyAuditChain(prismaOrLogs: PrismaClient | AuditLogRecord[]) {
+export async function verifyAuditChain(
+  prismaOrLogs: PrismaClient | AuditLogRecord[],
+  options?: { limit?: number; skip?: number },
+) {
   let logs: AuditLogRecord[];
   if (Array.isArray(prismaOrLogs)) {
     logs = prismaOrLogs;
   } else {
     const rawLogs = await prismaOrLogs.auditLog.findMany({
       orderBy: { seq: "asc" },
+      take: options?.limit ?? 10000,
+      skip: options?.skip ?? 0,
     });
     logs = rawLogs.map((l) => ({
       seq: l.seq,

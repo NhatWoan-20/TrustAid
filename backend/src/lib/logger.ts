@@ -1,6 +1,6 @@
 import pino from "pino";
 
-export const logger = pino({
+export const loggerOptions = {
   level: process.env.LOG_LEVEL || "info",
   redact: {
     paths: [
@@ -9,14 +9,21 @@ export const logger = pino({
       "pii*",
       "piiData",
       "req.headers.authorization",
+      "req.headers.cookie",
       "*.salt",
       "*.secret*",
       "*.cccd",
       "*.phone",
       "*.fullName",
+      "*.dekWrapped",
+      "*.privateKey",
+      "*.kek",
+      "*.DEK",
       "secret*",
       "password",
     ],
     censor: "[REDACTED]",
   },
-});
+};
+
+export const logger = pino(loggerOptions);
