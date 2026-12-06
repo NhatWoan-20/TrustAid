@@ -6,8 +6,8 @@
 | ----- | ----------------------------------------------------------------------------- | --------- | ---------- |
 | 0     | Scaffold monorepo, tooling, CI khung                                          | 0.5 tuần  | [x]        |
 | 1     | Smart contracts lõi (Vault, Registry, MockVND, tier/timelock/limits, EIP-712) | 1.5 tuần  | [x]        |
-| 2     | Circuit + trusted setup (demo) + verifier + tích hợp contract                 | 1 tuần    | [ ]        |
-| 3     | Backend: indexer, API public, evidence, beneficiaries, prover, audit-log      | 1.5 tuần  | [ ]        |
+| 2     | Circuit + trusted setup (demo) + verifier + tích hợp contract                 | 1 tuần    | [x]        |
+| 3     | Backend: indexer, API public, evidence, beneficiaries, prover, audit-log      | 1.5 tuần  | [x]        |
 | 4     | Frontend công khai: dashboard, proposals, verify, donate                      | 1 tuần    | [ ]        |
 | 5     | Admin console: soạn proposal, ký EIP-712, guardian/auditor                    | 1 tuần    | [ ]        |
 | 6     | Threat model thực nghiệm: Attack Lab, anomaly engine, hardening, IR           | 1 tuần    | [ ]        |
@@ -17,8 +17,8 @@
 
 **P0:** [x] workspaces chạy · [x] eslint/prettier/tsconfig strict · [x] husky pre-commit (lint-staged) · [x] CI khung · [x] docker infra up
 **P1:** [x] MockVND · [x] Registry · [x] Vault (roles, signer management, org limits, signerSetVersion) · [x] proposals, tiers, queue/execute · [x] approveBySig (EIP-712) · [x] veto/flag/pause · [ ] limits · [ ] emergencyRemove · [ ] deploy script + post-assert · [x] unit ≥90% · [ ] property I1–I10 · [ ] Slither sạch High
-**P2:** [ ] circuit + test (1 hợp lệ + ≥10 sai) · [ ] build script + ceremony demo (≥3 contributor) · [ ] verifier tích hợp · [ ] proof JS helper (`packages/shared/zk`) · [ ] test on-chain reject payout/evidence/amount đổi · [ ] benchmark proof & gas
-**P3:** [ ] Prisma schema+migrate · [ ] indexer (idempotent, reorg) · [ ] SIWE+RBAC · [ ] beneficiaries import/encrypt/tree · [ ] evidence upload/hash/root/proof · [ ] prover worker · [ ] public API + OpenAPI · [ ] audit-log + anchorer · [ ] canary no-PII test
+**P2:** [x] circuit + test (1 hợp lệ + ≥10 sai) · [x] build script + ceremony demo (≥3 contributor) · [x] verifier tích hợp · [x] proof JS helper (`packages/shared/zk`) · [x] test on-chain reject payout/evidence/amount đổi · [x] benchmark proof & gas
+**P3:** [x] Prisma schema+migrate · [x] indexer (idempotent, reorg) · [x] SIWE+RBAC · [x] beneficiaries import/encrypt/tree · [x] evidence upload/hash/root/proof · [x] prover worker · [x] public API + OpenAPI · [x] audit-log + anchorer · [x] canary no-PII test
 **P4:** [ ] layout + i18n · [ ] `/`, `/proposals`, `/proposals/[id]`, `/campaigns/[id]` · [ ] `/donate` + `/receipt` · [ ] `/verify` (hash/ZK/receipt) · [ ] `/registry`, `/transparency`, `/security` · [ ] a11y check
 **P5:** [ ] SIWE login · [ ] wizard tạo proposal (+proof) · [ ] màn hình ký EIP-712 (mục 2 của `06`) · [ ] relay approveBySig · [ ] guardian veto/pause · [ ] auditor flag/reveal · [ ] beneficiaries admin UI
 **P6:** [ ] anomaly R1–R9 + Telegram · [ ] Attack Lab L1–L10 · [ ] kiểm tra threat-map script · [ ] security review toàn bộ · [ ] tabletop IR-1 · [ ] ADR cho các lệch spec
