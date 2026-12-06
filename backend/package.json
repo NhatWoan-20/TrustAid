@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npx prisma generate && tsc -p tsconfig.json",
+    "typecheck": "npx prisma generate && tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
