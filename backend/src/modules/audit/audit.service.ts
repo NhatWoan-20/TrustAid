@@ -103,8 +103,20 @@ export async function verifyAuditChain(
       expectedPrevHash = log.hash;
     }
   } else {
-    const batchSize = options?.limit ?? 5000;
+    const batchSize = 5000;
     let skip = options?.skip ?? 0;
+
+    if (skip > 0) {
+      const prevRecord = await prismaOrLogs.auditLog.findFirst({
+        orderBy: { seq: "asc" },
+        skip: skip - 1,
+        take: 1,
+      });
+      if (prevRecord) {
+        expectedPrevHash = prevRecord.hash;
+      }
+    }
+
     let hasMore = true;
 
     while (hasMore) {
@@ -161,7 +173,7 @@ export async function verifyAuditChain(
         expectedPrevHash = log.hash;
       }
 
-      if (rawLogs.length < batchSize || options?.limit !== undefined) {
+      if (rawLogs.length < batchSize) {
         hasMore = false;
       } else {
         skip += batchSize;
