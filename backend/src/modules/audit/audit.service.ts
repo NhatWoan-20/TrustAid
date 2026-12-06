@@ -67,63 +67,111 @@ export async function verifyAuditChain(
   prismaOrLogs: PrismaClient | AuditLogRecord[],
   options?: { limit?: number; skip?: number },
 ) {
-  let logs: AuditLogRecord[];
-  if (Array.isArray(prismaOrLogs)) {
-    logs = prismaOrLogs;
-  } else {
-    const rawLogs = await prismaOrLogs.auditLog.findMany({
-      orderBy: { seq: "asc" },
-      take: options?.limit ?? 10000,
-      skip: options?.skip ?? 0,
-    });
-    logs = rawLogs.map((l) => ({
-      seq: l.seq,
-      actor: l.actor,
-      action: l.action,
-      subjectRef: l.subjectRef,
-      metaJson: (l.metaJson && typeof l.metaJson === "object" && !Array.isArray(l.metaJson)
-        ? l.metaJson
-        : {}) as Record<string, unknown>,
-      prevHash: l.prevHash,
-      hash: l.hash,
-    }));
-  }
-
   let expectedPrevHash = "0x0000000000000000000000000000000000000000000000000000000000000000";
+  let totalChecked = 0;
 
-  for (const log of logs) {
-    if (log.prevHash !== expectedPrevHash) {
-      return {
-        valid: false,
-        checkedCount: logs.indexOf(log),
-        errorAtSeq: Number(log.seq),
-        reason: "PrevHash mismatch",
-      };
+  if (Array.isArray(prismaOrLogs)) {
+    const logs = prismaOrLogs;
+    for (const log of logs) {
+      totalChecked++;
+      if (log.prevHash !== expectedPrevHash) {
+        return {
+          valid: false,
+          checkedCount: totalChecked - 1,
+          errorAtSeq: Number(log.seq),
+          reason: "PrevHash mismatch",
+        };
+      }
+
+      const computedHash = computeAuditHash(
+        log.prevHash,
+        log.actor,
+        log.action,
+        log.subjectRef,
+        log.metaJson,
+      );
+
+      if (log.hash !== computedHash) {
+        return {
+          valid: false,
+          checkedCount: totalChecked - 1,
+          errorAtSeq: Number(log.seq),
+          reason: "Hash mismatch",
+        };
+      }
+
+      expectedPrevHash = log.hash;
     }
+  } else {
+    const batchSize = options?.limit ?? 5000;
+    let skip = options?.skip ?? 0;
+    let hasMore = true;
 
-    const computedHash = computeAuditHash(
-      log.prevHash,
-      log.actor,
-      log.action,
-      log.subjectRef,
-      log.metaJson,
-    );
+    while (hasMore) {
+      const rawLogs = await prismaOrLogs.auditLog.findMany({
+        orderBy: { seq: "asc" },
+        take: batchSize,
+        skip,
+      });
 
-    if (log.hash !== computedHash) {
-      return {
-        valid: false,
-        checkedCount: logs.indexOf(log),
-        errorAtSeq: Number(log.seq),
-        reason: "Hash mismatch",
-      };
+      if (rawLogs.length === 0) {
+        break;
+      }
+
+      for (const l of rawLogs) {
+        totalChecked++;
+        const log: AuditLogRecord = {
+          seq: l.seq,
+          actor: l.actor,
+          action: l.action,
+          subjectRef: l.subjectRef,
+          metaJson: (l.metaJson && typeof l.metaJson === "object" && !Array.isArray(l.metaJson)
+            ? l.metaJson
+            : {}) as Record<string, unknown>,
+          prevHash: l.prevHash,
+          hash: l.hash,
+        };
+
+        if (log.prevHash !== expectedPrevHash) {
+          return {
+            valid: false,
+            checkedCount: totalChecked - 1,
+            errorAtSeq: Number(log.seq),
+            reason: "PrevHash mismatch",
+          };
+        }
+
+        const computedHash = computeAuditHash(
+          log.prevHash,
+          log.actor,
+          log.action,
+          log.subjectRef,
+          log.metaJson,
+        );
+
+        if (log.hash !== computedHash) {
+          return {
+            valid: false,
+            checkedCount: totalChecked - 1,
+            errorAtSeq: Number(log.seq),
+            reason: "Hash mismatch",
+          };
+        }
+
+        expectedPrevHash = log.hash;
+      }
+
+      if (rawLogs.length < batchSize || options?.limit !== undefined) {
+        hasMore = false;
+      } else {
+        skip += batchSize;
+      }
     }
-
-    expectedPrevHash = log.hash;
   }
 
   return {
     valid: true,
-    checkedCount: logs.length,
+    checkedCount: totalChecked,
   };
 }
 
