@@ -25,7 +25,7 @@
     "web:test": "npm -w web run test",
     "e2e": "npm -w web run e2e",
     "lint": "eslint . && prettier --check .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build --workspace=@relief/shared && npm run typecheck --workspaces --if-present",
     "test": "npm run contracts:test && npm run circuits:test && npm run backend:test && npm run web:test",
     "prepare": "husky",
     "slither": "cd contracts && slither .",
