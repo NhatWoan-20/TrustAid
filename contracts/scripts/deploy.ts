@@ -242,6 +242,7 @@ async function main(): Promise<void> {
     PROPOSER_ROLE: () => Promise<string>;
     hasRole: (role: string, account: string) => Promise<boolean>;
     renounceRole: (role: string, account: string) => Promise<{ wait: () => Promise<void> }>;
+    grantRole: (role: string, account: string) => Promise<{ wait: () => Promise<void> }>;
     getActiveSignersCount: () => Promise<bigint>;
     verifier: () => Promise<string>;
   };
@@ -252,6 +253,15 @@ async function main(): Promise<void> {
     await vaultContract.AUDITOR_ROLE(),
     await vaultContract.PROPOSER_ROLE(),
   ];
+
+  // PROPOSER_ROLE chưa được constructor grant cho ai → phải grant cho một signer
+  // trước khi deployer renounce hết quyền, nếu không hệ thống sẽ kẹt (ai cũng không tạo proposal được).
+  const PROPOSER_ROLE_BYTES = roles[4]!;
+  if (!(await vaultContract.hasRole(PROPOSER_ROLE_BYTES, signerAddresses[0]!))) {
+    const tx = await vaultContract.grantRole(PROPOSER_ROLE_BYTES, signerAddresses[0]!);
+    await tx.wait();
+    console.log(`[deploy] grantRole PROPOSER_ROLE → ${signerAddresses[0]}`);
+  }
 
   for (const role of roles) {
     if (await vaultContract.hasRole(role, deployer)) {
@@ -285,6 +295,12 @@ async function main(): Promise<void> {
   // 5d. Verifier trỏ đúng
   if ((await vaultContract.verifier()).toLowerCase() !== verifier.address.toLowerCase()) {
     throw new Error("SR-08 violation: verifier address mismatch");
+  }
+
+  // 5e. PROPOSER_ROLE được gán cho một signer (không phải deployer) để hệ thống không kẹt
+  const proposerHolder = signerAddresses[0]!;
+  if (!(await vaultContract.hasRole(PROPOSER_ROLE_BYTES, proposerHolder))) {
+    throw new Error(`SR-08 violation: PROPOSER_ROLE not held by signer ${proposerHolder}`);
   }
 
   console.log("[deploy] SR-08 post-deploy assertions passed");

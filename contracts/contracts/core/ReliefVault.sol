@@ -115,7 +115,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
     IERC20 public immutable token;
 
     // Beneficiary Registry
-    BeneficiaryRegistry public registry;
+    BeneficiaryRegistry public immutable registry;
     Groth16Verifier public immutable verifier;
 
     // Campaigns & Donations
@@ -144,7 +144,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
     mapping(uint32 => uint256) public campaignSpent;
 
     // Profile: 0 = demo, 1 = prod. Ảnh hưởng delay trong _getThresholdAndDelay.
-    uint8 public profile;
+    uint8 public immutable profile;
 
     // ==================== Events ====================
     event SignerAdded(address indexed signer, uint32 indexed orgId, uint64 signerSetVersion);
@@ -189,13 +189,6 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
 
         // Default limits are unbounded until a SET_LIMITS proposal sets them
         dailyLimit = type(uint256).max;
-        require(_initialSigners.length == _initialOrgIds.length, "LengthMismatch");
-        require(_initialSigners.length <= MAX_SIGNERS, "TooManySigners");
-        require(_initialSigners.length >= 2, "MinSigners");
-
-        token = IERC20(_token);
-        registry = BeneficiaryRegistry(_registry);
-        verifier = Groth16Verifier(_verifier);
 
         // Setup roles
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
@@ -665,15 +658,20 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
 
     function _getThresholdAndDelay(uint8 tier, ProposalType pType) internal view returns (uint256 threshold, uint64 delay) {
         if (pType == ProposalType.DISBURSE) {
-            if (tier == 1) {
-                return (3, 60); // 3/5, 60s delay for demo
-            } else if (tier == 2) {
-                return (4, 120); // 4/5, 120s delay
-            } else {
-                return (5, 180); // 5/5, 180s delay
+            if (profile == 1) {
+                // Prod delays (docs/02 §5): T1 1h, T2 12h, T3 48h
+                if (tier == 1) return (3, 3600);
+                if (tier == 2) return (4, 43200);
+                return (5, 172800);
             }
+            // Demo delays: T1 60s, T2 120s, T3 180s
+            if (tier == 1) return (3, 60);
+            if (tier == 2) return (4, 120);
+            return (5, 180);
         } else {
-            return (4, 120); // 4/5, 120s delay for non-disburse governance proposals
+            // Non-disbursal governance proposals: tier-2 delay, tuân theo profile
+            uint64 govDelay = profile == 1 ? 43200 : 120;
+            return (4, govDelay);
         }
     }
 
