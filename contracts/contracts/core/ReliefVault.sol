@@ -35,6 +35,15 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
     uint64 public constant PENDING_TTL = 7 days;
     uint64 public constant FLAG_EXTENSION = 24 hours;
     uint64 public constant EMERGENCY_REMOVE_COOLDOWN = 24 hours;
+    uint8 public constant THRESHOLD_MAX = 5; // SR-09: activeSigners không bao giờ dưới 5
+
+    // ==================== Custom Errors ====================
+    error OverBudget();
+    error OverCategoryCap();
+    error OverDailyLimit();
+    error EmergencyRemoveNotGuardian();
+    error EmergencyRemoveRateLimited();
+    error EmergencyRemoveBelowThreshold();
 
     // ==================== Enums & Structs ====================
     enum ProposalType { DISBURSE, SET_REGISTRY_ROOT, ADD_SIGNER, REMOVE_SIGNER, SET_THRESHOLD_TABLE, SET_LIMITS, SET_GUARDIAN, UNPAUSE, SWEEP }
@@ -123,6 +132,20 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
     // Guardian emergency remove tracking
     mapping(address => uint64) public lastEmergencyRemove;
 
+    // ==================== Limits (SR-06) ====================
+    // categoryCap[campaignId][categoryId]: tổng chi tối đa trong một category của campaign
+    mapping(uint32 => mapping(uint8 => uint256)) public categoryCap;
+    // categorySpent[campaignId][categoryId]: tổng đã chi trong category này của campaign
+    mapping(uint32 => mapping(uint8 => uint256)) public categorySpent;
+    // dailySpent[day]: tổng chi đã thực hiện trong ngày UTC (day = block.timestamp / 1 day)
+    mapping(uint64 => uint256) public dailySpent;
+    uint256 public dailyLimit;
+    // campaignSpent[campaignId]: tổng đã chi từ campaign này
+    mapping(uint32 => uint256) public campaignSpent;
+
+    // Profile: 0 = demo, 1 = prod. Ảnh hưởng delay trong _getThresholdAndDelay.
+    uint8 public profile;
+
     // ==================== Events ====================
     event SignerAdded(address indexed signer, uint32 indexed orgId, uint64 signerSetVersion);
     event SignerRemoved(address indexed signer, uint64 signerSetVersion);
@@ -131,6 +154,7 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
     event EmergencySignerRemoved(address indexed signer, address indexed guardian);
     event CampaignCreated(uint32 indexed campaignId, address token, uint256 budget, string metadataURI);
     event Donated(uint32 indexed campaignId, address indexed donor, uint256 amount, bytes32 donorCommitment, uint256 receiptNonce);
+    event LimitsSet(uint32 indexed campaignId, uint8 indexed categoryId, uint256 categoryCap, uint256 dailyLimit);
 
     // ==================== Constructor ====================
     /**
@@ -140,6 +164,8 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
      * @param _initialAuditors Danh sách auditor ban đầu
      * @param _token MockVND token address
      * @param _registry BeneficiaryRegistry address
+     * @param _verifier Groth16Verifier address
+     * @param _profile 0 = demo, 1 = prod (ảnh hưởng delay trong _getThresholdAndDelay)
      */
     constructor(
         address[] memory _initialSigners,
@@ -148,8 +174,21 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         address[] memory _initialAuditors,
         address _token,
         address _registry,
-        address _verifier
+        address _verifier,
+        uint8 _profile
     ) EIP712("ReliefVault", "1") {
+        require(_initialSigners.length == _initialOrgIds.length, "LengthMismatch");
+        require(_initialSigners.length <= MAX_SIGNERS, "TooManySigners");
+        require(_initialSigners.length >= 2, "MinSigners");
+        require(_profile <= 1, "InvalidProfile");
+
+        token = IERC20(_token);
+        registry = BeneficiaryRegistry(_registry);
+        verifier = Groth16Verifier(_verifier);
+        profile = _profile;
+
+        // Default limits are unbounded until a SET_LIMITS proposal sets them
+        dailyLimit = type(uint256).max;
         require(_initialSigners.length == _initialOrgIds.length, "LengthMismatch");
         require(_initialSigners.length <= MAX_SIGNERS, "TooManySigners");
         require(_initialSigners.length >= 2, "MinSigners");
@@ -305,6 +344,50 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
         uint32 oldLimit = maxSignersPerOrg;
         maxSignersPerOrg = _newLimit;
         emit OrgLimitUpdated(oldLimit, _newLimit);
+    }
+
+    // ==================== Limits setters (SR-06) ====================
+
+    /**
+     * @dev Set category cap for a (campaign, category). Chỉ DEFAULT_ADMIN_ROLE gọi được.
+     * Mặc định là type(uint256).max (vô hạn) cho đến khi SET_LIMITS proposal set giá trị thực.
+     */
+    function setCategoryCap(uint32 _campaignId, uint8 _categoryId, uint256 _cap) external {
+        require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender), "NotAdmin");
+        require(_campaignId > 0, "InvalidCampaign");
+        require(_categoryId > 0, "InvalidCategory");
+
+        categoryCap[_campaignId][_categoryId] = _cap;
+        emit LimitsSet(_campaignId, _categoryId, _cap, dailyLimit);
+    }
+
+    /**
+     * @dev Set daily rolling limit (toàn vault, theo ngày UTC). Chỉ DEFAULT_ADMIN_ROLE gọi được.
+     */
+    function setDailyLimit(uint256 _limit) external {
+        require(hasRole(DEFAULT_ADMIN_ROLE, msg.sender), "NotAdmin");
+        dailyLimit = _limit;
+        emit LimitsSet(0, 0, type(uint256).max, _limit);
+    }
+
+    /**
+     * @dev Guardian gỡ khẩn cấp một signer. Không được thêm signer.
+     * Rate-limit: 1 lần/24h mỗi guardian. Không được làm activeSigners < THRESHOLD_MAX.
+     */
+    function emergencyRemoveSigner(address _signer) external {
+        if (!hasRole(GUARDIAN_ROLE, msg.sender)) revert EmergencyRemoveNotGuardian();
+        require(_signer != address(0), "ZeroAddress");
+        require(hasRole(SIGNER_ROLE, _signer), "NotSigner");
+
+        uint64 now = uint64(block.timestamp);
+        if (now < lastEmergencyRemove[msg.sender] + uint64(EMERGENCY_REMOVE_COOLDOWN)) revert EmergencyRemoveRateLimited();
+
+        // Không được gỡ nếu làm activeSigners giảm dưới THRESHOLD_MAX
+        if (getRoleMemberCount(SIGNER_ROLE) <= THRESHOLD_MAX) revert EmergencyRemoveBelowThreshold();
+
+        lastEmergencyRemove[msg.sender] = now;
+        _removeSigner(_signer);
+        emit EmergencySignerRemoved(_signer, msg.sender);
     }
 
     // ==================== Proposal Lifecycle Functions ====================
@@ -475,7 +558,17 @@ contract ReliefVault is AccessControlEnumerable, Pausable, ReentrancyGuard, EIP7
             require(verifier.verifyProof(dp.pA, dp.pB, dp.pC, pubSignals), "InvalidProof");
 
             require(campaignBalance[dp.campaignId] >= dp.amount, "InsufficientCampaignBalance");
+
+            // --- Limits enforcement (SR-06) ---
+            uint64 day = uint64(block.timestamp / 1 days);
+            if (campaignSpent[dp.campaignId] + dp.amount > campaigns[dp.campaignId].budget) revert OverBudget();
+            if (categorySpent[dp.campaignId][dp.categoryId] + dp.amount > categoryCap[dp.campaignId][dp.categoryId]) revert OverCategoryCap();
+            if (dailySpent[day] + dp.amount > dailyLimit) revert OverDailyLimit();
+
             campaignBalance[dp.campaignId] -= dp.amount;
+            campaignSpent[dp.campaignId] += dp.amount;
+            categorySpent[dp.campaignId][dp.categoryId] += dp.amount;
+            dailySpent[day] += dp.amount;
 
             IERC20(dp.token).safeTransfer(dp.payout, dp.amount);
 

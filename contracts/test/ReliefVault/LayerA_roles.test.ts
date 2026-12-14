@@ -46,6 +46,7 @@ describe("ReliefVault - Layer A: Roles & Signer Management", function () {
       await mockVND.getAddress(),
       await registry.getAddress(),
       await verifier.getAddress(),
+      0, // profile = demo
     );
   });
 

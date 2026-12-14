@@ -12,21 +12,25 @@ declare module "@nomicfoundation/hardhat-ethers/types" {
   interface HardhatEthersHelpers extends HardhatEthersHelpersBase {
   getContractFactory(name: 'BeneficiaryRegistry', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.BeneficiaryRegistry__factory>
 getContractFactory(name: 'ReliefVault', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ReliefVault__factory>
+getContractFactory(name: 'MockGroth16Verifier', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockGroth16Verifier__factory>
 getContractFactory(name: 'Groth16Verifier', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.Groth16Verifier__factory>
 getContractFactory(name: 'MockVND', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockVND__factory>
 
   getContractAt(name: 'BeneficiaryRegistry', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.BeneficiaryRegistry>
 getContractAt(name: 'ReliefVault', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ReliefVault>
+getContractAt(name: 'MockGroth16Verifier', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockGroth16Verifier>
 getContractAt(name: 'Groth16Verifier', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.Groth16Verifier>
 getContractAt(name: 'MockVND', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockVND>
 
   deployContract(name: 'BeneficiaryRegistry', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.BeneficiaryRegistry>
 deployContract(name: 'ReliefVault', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReliefVault>
+deployContract(name: 'MockGroth16Verifier', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockGroth16Verifier>
 deployContract(name: 'Groth16Verifier', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.Groth16Verifier>
 deployContract(name: 'MockVND', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockVND>
 
   deployContract(name: 'BeneficiaryRegistry', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.BeneficiaryRegistry>
 deployContract(name: 'ReliefVault', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReliefVault>
+deployContract(name: 'MockGroth16Verifier', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockGroth16Verifier>
 deployContract(name: 'Groth16Verifier', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.Groth16Verifier>
 deployContract(name: 'MockVND', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockVND>
 

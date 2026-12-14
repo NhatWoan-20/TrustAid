@@ -51,6 +51,7 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
       await mockVND.getAddress(),
       await registry.getAddress(),
       await verifier.getAddress(),
+      0, // profile = demo
     );
 
     expect(await vault.getAddress()).to.equal(predictedVaultAddress);
@@ -176,6 +177,140 @@ describe("ReliefVault - Layer B: Proposals, Quorum & Timelock", function () {
     await ethers.provider.send("evm_mine");
 
     await expect(vault.execute(2)).to.be.revertedWith("InvalidProof");
+  });
+
+  it("should revoke an approval", async function () {
+    const payload = ethers.AbiCoder.defaultAbiCoder().encode(
+      [
+        "uint32",
+        "address",
+        "uint256",
+        "address",
+        "uint8",
+        "uint32",
+        "uint32",
+        "bytes32",
+        "uint256[2]",
+        "uint256[2][2]",
+        "uint256[2]",
+      ],
+      [
+        1,
+        await mockVND.getAddress(),
+        100_000n,
+        signers[9].address,
+        1,
+        1,
+        1,
+        ethers.ZeroHash,
+        [0n, 0n],
+        [
+          [0n, 0n],
+          [0n, 0n],
+        ],
+        [0n, 0n],
+      ],
+    );
+
+    await vault.connect(proposer).createProposal(0, payload, ethers.ZeroHash, "ipfs://revoke");
+    await vault.connect(signer1).approve(1);
+
+    expect(await vault.validApprovals(1)).to.equal(1n);
+
+    await vault.connect(signer1).revokeApproval(1);
+    expect(await vault.validApprovals(1)).to.equal(0n);
+  });
+
+  it("should flag a queued proposal (auditor)", async function () {
+    const rootPayload = ethers.AbiCoder.defaultAbiCoder().encode(
+      ["uint32", "bytes32"],
+      [1, ethers.id("root-flag")],
+    );
+    await vault.connect(proposer).createProposal(1, rootPayload, ethers.ZeroHash, "ipfs://flag");
+    await vault.connect(signer1).approve(1);
+    await vault.connect(signer2).approve(1);
+    await vault.connect(signer3).approve(1);
+    await vault.connect(signers[7]).approve(1);
+    await vault.queue(1);
+
+    await expect(vault.connect(auditor).flag(1, ethers.id("reason"))).to.emit(vault, "Flagged");
+  });
+
+  it("should cancel a pending proposal", async function () {
+    const rootPayload = ethers.AbiCoder.defaultAbiCoder().encode(
+      ["uint32", "bytes32"],
+      [1, ethers.id("root-cancel")],
+    );
+    await vault.connect(proposer).createProposal(1, rootPayload, ethers.ZeroHash, "ipfs://cancel");
+    await vault.connect(signer1).approve(1);
+
+    await expect(vault.connect(proposer).cancel(1)).to.emit(vault, "Cancelled");
+  });
+
+  it("should veto a queued proposal (guardian)", async function () {
+    const rootPayload = ethers.AbiCoder.defaultAbiCoder().encode(
+      ["uint32", "bytes32"],
+      [1, ethers.id("root-veto")],
+    );
+    await vault.connect(proposer).createProposal(1, rootPayload, ethers.ZeroHash, "ipfs://veto");
+    await vault.connect(signer1).approve(1);
+    await vault.connect(signer2).approve(1);
+    await vault.connect(signer3).approve(1);
+    await vault.connect(signers[7]).approve(1);
+    await vault.queue(1);
+
+    await expect(vault.connect(signers[4]).veto(1)).to.emit(vault, "Vetoed");
+  });
+
+  it("should execute SET_REGISTRY_ROOT proposal", async function () {
+    const rootPayload = ethers.AbiCoder.defaultAbiCoder().encode(
+      ["uint32", "bytes32"],
+      [1, ethers.id("root-set")],
+    );
+    await vault.connect(proposer).createProposal(1, rootPayload, ethers.ZeroHash, "ipfs://setroot");
+    await vault.connect(signer1).approve(1);
+    await vault.connect(signer2).approve(1);
+    await vault.connect(signer3).approve(1);
+    await vault.connect(signers[7]).approve(1);
+    await vault.queue(1);
+    await ethers.provider.send("evm_increaseTime", [130]);
+    await ethers.provider.send("evm_mine");
+    await vault.execute(1);
+
+    expect(await registry.registryRoots(1)).to.equal(ethers.id("root-set"));
+  });
+
+  it("should execute ADD_SIGNER and REMOVE_SIGNER proposals", async function () {
+    // ADD_SIGNER (pType = 2) -> proposal id 1
+    const addPayload = ethers.AbiCoder.defaultAbiCoder().encode(
+      ["address", "uint32"],
+      [signers[9].address, 6],
+    );
+    await vault.connect(proposer).createProposal(2, addPayload, ethers.ZeroHash, "ipfs://add");
+    await vault.connect(signer1).approve(1);
+    await vault.connect(signer2).approve(1);
+    await vault.connect(signer3).approve(1);
+    await vault.connect(signers[7]).approve(1);
+    await vault.queue(1);
+    await ethers.provider.send("evm_increaseTime", [130]);
+    await ethers.provider.send("evm_mine");
+    await vault.execute(1);
+
+    expect(await vault.isSigner(signers[9].address)).to.be.true;
+
+    // REMOVE_SIGNER (pType = 3) -> proposal id 2
+    const remPayload = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [signers[9].address]);
+    await vault.connect(proposer).createProposal(3, remPayload, ethers.ZeroHash, "ipfs://remove");
+    await vault.connect(signer1).approve(2);
+    await vault.connect(signer2).approve(2);
+    await vault.connect(signer3).approve(2);
+    await vault.connect(signers[7]).approve(2);
+    await vault.queue(2);
+    await ethers.provider.send("evm_increaseTime", [130]);
+    await ethers.provider.send("evm_mine");
+    await vault.execute(2);
+
+    expect(await vault.isSigner(signers[9].address)).to.be.false;
   });
 
   it("should support EIP-712 approveBySig", async function () {

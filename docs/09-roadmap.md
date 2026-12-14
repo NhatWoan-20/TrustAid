@@ -16,7 +16,7 @@
 ## Checklist theo phase
 
 **P0:** [x] workspaces chạy · [x] eslint/prettier/tsconfig strict · [x] husky pre-commit (lint-staged) · [x] CI khung · [x] docker infra up
-**P1:** [x] MockVND · [x] Registry · [x] Vault (roles, signer management, org limits, signerSetVersion) · [x] proposals, tiers, queue/execute · [x] approveBySig (EIP-712) · [x] veto/flag/pause · [ ] limits · [ ] emergencyRemove · [ ] deploy script + post-assert · [x] unit ≥90% · [ ] property I1–I10 · [ ] Slither sạch High
+**P1:** [x] MockVND · [x] Registry · [x] Vault (roles, signer management, org limits, signerSetVersion) · [x] proposals, tiers, queue/execute · [x] approveBySig (EIP-712) · [x] veto/flag/pause · [x] limits · [x] emergencyRemove · [x] deploy script + post-assert · [x] unit ≥90% · [x] property I1–I10 · [ ] Slither sạch High
 **P2:** [x] circuit + test (1 hợp lệ + ≥10 sai) · [x] build script + ceremony demo (≥3 contributor) · [x] verifier tích hợp · [x] proof JS helper (`packages/shared/zk`) · [x] test on-chain reject payout/evidence/amount đổi · [x] benchmark proof & gas
 **P3:** [x] Prisma schema+migrate · [x] indexer (idempotent, reorg) · [x] SIWE+RBAC · [x] beneficiaries import/encrypt/tree · [x] evidence upload/hash/root/proof · [x] prover worker · [x] public API + OpenAPI · [x] audit-log + anchorer · [x] canary no-PII test
 **P4:** [ ] layout + i18n · [ ] `/`, `/proposals`, `/proposals/[id]`, `/campaigns/[id]` · [ ] `/donate` + `/receipt` · [ ] `/verify` (hash/ZK/receipt) · [ ] `/registry`, `/transparency`, `/security` · [ ] a11y check

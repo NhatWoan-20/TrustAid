@@ -34,6 +34,7 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
       await mockVND.getAddress(),
       await registry.getAddress(),
       await verifier.getAddress(),
+      0, // profile = demo
     );
 
     // Update registry vault pointer to the deployed ReliefVault
@@ -63,6 +64,7 @@ describe("ReliefVault - Layer B: Campaigns & Donations", function () {
       await mockVND.getAddress(),
       await registryReal.getAddress(),
       await verifier.getAddress(),
+      0, // profile = demo
     );
 
     await vaultReal.createCampaign(1, await mockVND.getAddress(), 5_000_000n, "ipfs://campaign1");

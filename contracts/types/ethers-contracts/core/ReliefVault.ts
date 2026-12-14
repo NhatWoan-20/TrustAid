@@ -6,9 +6,9 @@ import type { TypedContractEvent, TypedDeferredTopicFilter, TypedEventLog, Typed
   
 
   export interface ReliefVaultInterface extends Interface {
-    getFunction(nameOrSignature: "APPROVE_TYPEHASH" | "AUDITOR_ROLE" | "DEFAULT_ADMIN_ROLE" | "EMERGENCY_REMOVE_COOLDOWN" | "FLAG_EXTENSION" | "GRACE_PERIOD" | "GUARDIAN_ROLE" | "MAX_SIGNERS" | "MIN_CONFIG_THRESHOLD_BPS" | "MIN_DELAY" | "PENDING_TTL" | "PROPOSER_ROLE" | "SIGNER_ROLE" | "addSigner" | "approvals" | "approve" | "approveBySig" | "approversList" | "campaignBalance" | "campaigns" | "cancel" | "createCampaign" | "createProposal" | "donate" | "donationNonce" | "eip712Domain" | "execute" | "flag" | "getActiveSigners" | "getActiveSignersCount" | "getOrgSignerCount" | "getRoleAdmin" | "getRoleMember" | "getRoleMemberCount" | "getRoleMembers" | "grantRole" | "hasBeenApprover" | "hasRole" | "isAuditor" | "isGuardian" | "isProposer" | "isSigner" | "lastEmergencyRemove" | "maxSignersPerOrg" | "nullifierUsed" | "paused" | "proposalCount" | "proposalPayloads" | "proposals" | "queue" | "registry" | "removeSigner" | "renounceDeployerRoles" | "renounceRole" | "revokeApproval" | "revokeRole" | "setMaxSignersPerOrg" | "signerOrgId" | "signerSetVersion" | "supportsInterface" | "token" | "totalDonated" | "validApprovals" | "verifier" | "veto"): FunctionFragment;
+    getFunction(nameOrSignature: "APPROVE_TYPEHASH" | "AUDITOR_ROLE" | "DEFAULT_ADMIN_ROLE" | "EMERGENCY_REMOVE_COOLDOWN" | "FLAG_EXTENSION" | "GRACE_PERIOD" | "GUARDIAN_ROLE" | "MAX_SIGNERS" | "MIN_CONFIG_THRESHOLD_BPS" | "MIN_DELAY" | "PENDING_TTL" | "PROPOSER_ROLE" | "SIGNER_ROLE" | "THRESHOLD_MAX" | "addSigner" | "approvals" | "approve" | "approveBySig" | "approversList" | "campaignBalance" | "campaignSpent" | "campaigns" | "cancel" | "categoryCap" | "categorySpent" | "createCampaign" | "createProposal" | "dailyLimit" | "dailySpent" | "donate" | "donationNonce" | "eip712Domain" | "emergencyRemoveSigner" | "execute" | "flag" | "getActiveSigners" | "getActiveSignersCount" | "getOrgSignerCount" | "getRoleAdmin" | "getRoleMember" | "getRoleMemberCount" | "getRoleMembers" | "grantRole" | "hasBeenApprover" | "hasRole" | "isAuditor" | "isGuardian" | "isProposer" | "isSigner" | "lastEmergencyRemove" | "maxSignersPerOrg" | "nullifierUsed" | "paused" | "profile" | "proposalCount" | "proposalPayloads" | "proposals" | "queue" | "registry" | "removeSigner" | "renounceDeployerRoles" | "renounceRole" | "revokeApproval" | "revokeRole" | "setCategoryCap" | "setDailyLimit" | "setMaxSignersPerOrg" | "signerOrgId" | "signerSetVersion" | "supportsInterface" | "token" | "totalDonated" | "validApprovals" | "verifier" | "veto"): FunctionFragment;
 
-    getEvent(nameOrSignatureOrTopic: "ApprovalRevoked" | "Approved" | "CampaignCreated" | "Cancelled" | "Donated" | "EIP712DomainChanged" | "EmergencySignerRemoved" | "Executed" | "Expired" | "Flagged" | "OrgLimitUpdated" | "Paused" | "ProposalCreated" | "Queued" | "RoleAdminChanged" | "RoleGranted" | "RoleRevoked" | "SignerAdded" | "SignerRemoved" | "SignerSetVersionIncremented" | "Unpaused" | "Vetoed"): EventFragment;
+    getEvent(nameOrSignatureOrTopic: "ApprovalRevoked" | "Approved" | "CampaignCreated" | "Cancelled" | "Donated" | "EIP712DomainChanged" | "EmergencySignerRemoved" | "Executed" | "Expired" | "Flagged" | "LimitsSet" | "OrgLimitUpdated" | "Paused" | "ProposalCreated" | "Queued" | "RoleAdminChanged" | "RoleGranted" | "RoleRevoked" | "SignerAdded" | "SignerRemoved" | "SignerSetVersionIncremented" | "Unpaused" | "Vetoed"): EventFragment;
 
     encodeFunctionData(functionFragment: 'APPROVE_TYPEHASH', values?: undefined): string;
 encodeFunctionData(functionFragment: 'AUDITOR_ROLE', values?: undefined): string;
@@ -23,19 +23,26 @@ encodeFunctionData(functionFragment: 'MIN_DELAY', values?: undefined): string;
 encodeFunctionData(functionFragment: 'PENDING_TTL', values?: undefined): string;
 encodeFunctionData(functionFragment: 'PROPOSER_ROLE', values?: undefined): string;
 encodeFunctionData(functionFragment: 'SIGNER_ROLE', values?: undefined): string;
+encodeFunctionData(functionFragment: 'THRESHOLD_MAX', values?: undefined): string;
 encodeFunctionData(functionFragment: 'addSigner', values: [AddressLike, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'approvals', values: [BigNumberish, AddressLike]): string;
 encodeFunctionData(functionFragment: 'approve', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'approveBySig', values: [BigNumberish, AddressLike, BigNumberish, BytesLike]): string;
 encodeFunctionData(functionFragment: 'approversList', values: [BigNumberish, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'campaignBalance', values: [BigNumberish]): string;
+encodeFunctionData(functionFragment: 'campaignSpent', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'campaigns', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'cancel', values: [BigNumberish]): string;
+encodeFunctionData(functionFragment: 'categoryCap', values: [BigNumberish, BigNumberish]): string;
+encodeFunctionData(functionFragment: 'categorySpent', values: [BigNumberish, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'createCampaign', values: [BigNumberish, AddressLike, BigNumberish, string]): string;
 encodeFunctionData(functionFragment: 'createProposal', values: [BigNumberish, BytesLike, BytesLike, string]): string;
+encodeFunctionData(functionFragment: 'dailyLimit', values?: undefined): string;
+encodeFunctionData(functionFragment: 'dailySpent', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'donate', values: [BigNumberish, BigNumberish, BytesLike]): string;
 encodeFunctionData(functionFragment: 'donationNonce', values?: undefined): string;
 encodeFunctionData(functionFragment: 'eip712Domain', values?: undefined): string;
+encodeFunctionData(functionFragment: 'emergencyRemoveSigner', values: [AddressLike]): string;
 encodeFunctionData(functionFragment: 'execute', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'flag', values: [BigNumberish, BytesLike]): string;
 encodeFunctionData(functionFragment: 'getActiveSigners', values?: undefined): string;
@@ -56,6 +63,7 @@ encodeFunctionData(functionFragment: 'lastEmergencyRemove', values: [AddressLike
 encodeFunctionData(functionFragment: 'maxSignersPerOrg', values?: undefined): string;
 encodeFunctionData(functionFragment: 'nullifierUsed', values: [BytesLike]): string;
 encodeFunctionData(functionFragment: 'paused', values?: undefined): string;
+encodeFunctionData(functionFragment: 'profile', values?: undefined): string;
 encodeFunctionData(functionFragment: 'proposalCount', values?: undefined): string;
 encodeFunctionData(functionFragment: 'proposalPayloads', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'proposals', values: [BigNumberish]): string;
@@ -66,6 +74,8 @@ encodeFunctionData(functionFragment: 'renounceDeployerRoles', values?: undefined
 encodeFunctionData(functionFragment: 'renounceRole', values: [BytesLike, AddressLike]): string;
 encodeFunctionData(functionFragment: 'revokeApproval', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'revokeRole', values: [BytesLike, AddressLike]): string;
+encodeFunctionData(functionFragment: 'setCategoryCap', values: [BigNumberish, BigNumberish, BigNumberish]): string;
+encodeFunctionData(functionFragment: 'setDailyLimit', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'setMaxSignersPerOrg', values: [BigNumberish]): string;
 encodeFunctionData(functionFragment: 'signerOrgId', values: [AddressLike]): string;
 encodeFunctionData(functionFragment: 'signerSetVersion', values?: undefined): string;
@@ -89,19 +99,26 @@ decodeFunctionResult(functionFragment: 'MIN_DELAY', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'PENDING_TTL', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'PROPOSER_ROLE', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'SIGNER_ROLE', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'THRESHOLD_MAX', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'addSigner', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'approvals', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'approve', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'approveBySig', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'approversList', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'campaignBalance', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'campaignSpent', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'campaigns', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'cancel', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'categoryCap', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'categorySpent', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'createCampaign', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'createProposal', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'dailyLimit', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'dailySpent', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'donate', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'donationNonce', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'eip712Domain', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'emergencyRemoveSigner', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'execute', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'flag', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'getActiveSigners', data: BytesLike): Result;
@@ -122,6 +139,7 @@ decodeFunctionResult(functionFragment: 'lastEmergencyRemove', data: BytesLike): 
 decodeFunctionResult(functionFragment: 'maxSignersPerOrg', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'nullifierUsed', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'paused', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'profile', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'proposalCount', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'proposalPayloads', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'proposals', data: BytesLike): Result;
@@ -132,6 +150,8 @@ decodeFunctionResult(functionFragment: 'renounceDeployerRoles', data: BytesLike)
 decodeFunctionResult(functionFragment: 'renounceRole', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'revokeApproval', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'revokeRole', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'setCategoryCap', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'setDailyLimit', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'setMaxSignersPerOrg', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'signerOrgId', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'signerSetVersion', data: BytesLike): Result;
@@ -256,6 +276,18 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
       export type InputTuple = [id: BigNumberish, auditor: AddressLike, reasonHash: BytesLike, newEta: BigNumberish];
       export type OutputTuple = [id: bigint, auditor: string, reasonHash: string, newEta: bigint];
       export interface OutputObject {id: bigint, auditor: string, reasonHash: string, newEta: bigint }
+      export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
+      export type Filter = TypedDeferredTopicFilter<Event>
+      export type Log = TypedEventLog<Event>
+      export type LogDescription = TypedLogDescription<Event>
+    }
+
+  
+
+    export namespace LimitsSetEvent {
+      export type InputTuple = [campaignId: BigNumberish, categoryId: BigNumberish, categoryCap: BigNumberish, dailyLimit: BigNumberish];
+      export type OutputTuple = [campaignId: bigint, categoryId: bigint, categoryCap: bigint, dailyLimit: bigint];
+      export interface OutputObject {campaignId: bigint, categoryId: bigint, categoryCap: bigint, dailyLimit: bigint }
       export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
       export type Filter = TypedDeferredTopicFilter<Event>
       export type Log = TypedEventLog<Event>
@@ -546,6 +578,14 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     
 
     
+    THRESHOLD_MAX: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >
+    
+
+    
     addSigner: TypedContractMethod<
       [_signer: AddressLike, _orgId: BigNumberish, ],
       [void],
@@ -594,6 +634,14 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     
 
     
+    campaignSpent: TypedContractMethod<
+      [arg0: BigNumberish, ],
+      [bigint],
+      'view'
+    >
+    
+
+    
     campaigns: TypedContractMethod<
       [arg0: BigNumberish, ],
       [[bigint, string, bigint, boolean, string] & {id: bigint, token: string, budget: bigint, active: boolean, metadataURI: string }],
@@ -610,6 +658,22 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     
 
     
+    categoryCap: TypedContractMethod<
+      [arg0: BigNumberish, arg1: BigNumberish, ],
+      [bigint],
+      'view'
+    >
+    
+
+    
+    categorySpent: TypedContractMethod<
+      [arg0: BigNumberish, arg1: BigNumberish, ],
+      [bigint],
+      'view'
+    >
+    
+
+    
     createCampaign: TypedContractMethod<
       [campaignId: BigNumberish, _token: AddressLike, budget: BigNumberish, metadataURI: string, ],
       [void],
@@ -622,6 +686,22 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
       [pType: BigNumberish, payload: BytesLike, evidenceRoot: BytesLike, metadataURI: string, ],
       [bigint],
       'nonpayable'
+    >
+    
+
+    
+    dailyLimit: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >
+    
+
+    
+    dailySpent: TypedContractMethod<
+      [arg0: BigNumberish, ],
+      [bigint],
+      'view'
     >
     
 
@@ -646,6 +726,14 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
       [],
       [[string, string, string, bigint, string, string, bigint[]] & {fields: string, name: string, version: string, chainId: bigint, verifyingContract: string, salt: string, extensions: bigint[] }],
       'view'
+    >
+    
+
+    
+    emergencyRemoveSigner: TypedContractMethod<
+      [_signer: AddressLike, ],
+      [void],
+      'nonpayable'
     >
     
 
@@ -810,6 +898,14 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     
 
     
+    profile: TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >
+    
+
+    
     proposalCount: TypedContractMethod<
       [],
       [bigint],
@@ -884,6 +980,22 @@ decodeFunctionResult(functionFragment: 'veto', data: BytesLike): Result;
     
     revokeRole: TypedContractMethod<
       [role: BytesLike, account: AddressLike, ],
+      [void],
+      'nonpayable'
+    >
+    
+
+    
+    setCategoryCap: TypedContractMethod<
+      [_campaignId: BigNumberish, _categoryId: BigNumberish, _cap: BigNumberish, ],
+      [void],
+      'nonpayable'
+    >
+    
+
+    
+    setDailyLimit: TypedContractMethod<
+      [_limit: BigNumberish, ],
       [void],
       'nonpayable'
     >
@@ -1029,6 +1141,11 @@ getFunction(nameOrSignature: 'SIGNER_ROLE'): TypedContractMethod<
       [string],
       'view'
     >;
+getFunction(nameOrSignature: 'THRESHOLD_MAX'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'addSigner'): TypedContractMethod<
       [_signer: AddressLike, _orgId: BigNumberish, ],
       [void],
@@ -1059,6 +1176,11 @@ getFunction(nameOrSignature: 'campaignBalance'): TypedContractMethod<
       [bigint],
       'view'
     >;
+getFunction(nameOrSignature: 'campaignSpent'): TypedContractMethod<
+      [arg0: BigNumberish, ],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'campaigns'): TypedContractMethod<
       [arg0: BigNumberish, ],
       [[bigint, string, bigint, boolean, string] & {id: bigint, token: string, budget: bigint, active: boolean, metadataURI: string }],
@@ -1069,6 +1191,16 @@ getFunction(nameOrSignature: 'cancel'): TypedContractMethod<
       [void],
       'nonpayable'
     >;
+getFunction(nameOrSignature: 'categoryCap'): TypedContractMethod<
+      [arg0: BigNumberish, arg1: BigNumberish, ],
+      [bigint],
+      'view'
+    >;
+getFunction(nameOrSignature: 'categorySpent'): TypedContractMethod<
+      [arg0: BigNumberish, arg1: BigNumberish, ],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'createCampaign'): TypedContractMethod<
       [campaignId: BigNumberish, _token: AddressLike, budget: BigNumberish, metadataURI: string, ],
       [void],
@@ -1078,6 +1210,16 @@ getFunction(nameOrSignature: 'createProposal'): TypedContractMethod<
       [pType: BigNumberish, payload: BytesLike, evidenceRoot: BytesLike, metadataURI: string, ],
       [bigint],
       'nonpayable'
+    >;
+getFunction(nameOrSignature: 'dailyLimit'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
+getFunction(nameOrSignature: 'dailySpent'): TypedContractMethod<
+      [arg0: BigNumberish, ],
+      [bigint],
+      'view'
     >;
 getFunction(nameOrSignature: 'donate'): TypedContractMethod<
       [campaignId: BigNumberish, amount: BigNumberish, donorCommitment: BytesLike, ],
@@ -1093,6 +1235,11 @@ getFunction(nameOrSignature: 'eip712Domain'): TypedContractMethod<
       [],
       [[string, string, string, bigint, string, string, bigint[]] & {fields: string, name: string, version: string, chainId: bigint, verifyingContract: string, salt: string, extensions: bigint[] }],
       'view'
+    >;
+getFunction(nameOrSignature: 'emergencyRemoveSigner'): TypedContractMethod<
+      [_signer: AddressLike, ],
+      [void],
+      'nonpayable'
     >;
 getFunction(nameOrSignature: 'execute'): TypedContractMethod<
       [id: BigNumberish, ],
@@ -1194,6 +1341,11 @@ getFunction(nameOrSignature: 'paused'): TypedContractMethod<
       [boolean],
       'view'
     >;
+getFunction(nameOrSignature: 'profile'): TypedContractMethod<
+      [],
+      [bigint],
+      'view'
+    >;
 getFunction(nameOrSignature: 'proposalCount'): TypedContractMethod<
       [],
       [bigint],
@@ -1241,6 +1393,16 @@ getFunction(nameOrSignature: 'revokeApproval'): TypedContractMethod<
     >;
 getFunction(nameOrSignature: 'revokeRole'): TypedContractMethod<
       [role: BytesLike, account: AddressLike, ],
+      [void],
+      'nonpayable'
+    >;
+getFunction(nameOrSignature: 'setCategoryCap'): TypedContractMethod<
+      [_campaignId: BigNumberish, _categoryId: BigNumberish, _cap: BigNumberish, ],
+      [void],
+      'nonpayable'
+    >;
+getFunction(nameOrSignature: 'setDailyLimit'): TypedContractMethod<
+      [_limit: BigNumberish, ],
       [void],
       'nonpayable'
     >;
@@ -1300,6 +1462,7 @@ getEvent(key: 'EmergencySignerRemoved'): TypedContractEvent<EmergencySignerRemov
 getEvent(key: 'Executed'): TypedContractEvent<ExecutedEvent.InputTuple, ExecutedEvent.OutputTuple, ExecutedEvent.OutputObject>;
 getEvent(key: 'Expired'): TypedContractEvent<ExpiredEvent.InputTuple, ExpiredEvent.OutputTuple, ExpiredEvent.OutputObject>;
 getEvent(key: 'Flagged'): TypedContractEvent<FlaggedEvent.InputTuple, FlaggedEvent.OutputTuple, FlaggedEvent.OutputObject>;
+getEvent(key: 'LimitsSet'): TypedContractEvent<LimitsSetEvent.InputTuple, LimitsSetEvent.OutputTuple, LimitsSetEvent.OutputObject>;
 getEvent(key: 'OrgLimitUpdated'): TypedContractEvent<OrgLimitUpdatedEvent.InputTuple, OrgLimitUpdatedEvent.OutputTuple, OrgLimitUpdatedEvent.OutputObject>;
 getEvent(key: 'Paused'): TypedContractEvent<PausedEvent.InputTuple, PausedEvent.OutputTuple, PausedEvent.OutputObject>;
 getEvent(key: 'ProposalCreated'): TypedContractEvent<ProposalCreatedEvent.InputTuple, ProposalCreatedEvent.OutputTuple, ProposalCreatedEvent.OutputObject>;
@@ -1353,6 +1516,10 @@ getEvent(key: 'Vetoed'): TypedContractEvent<VetoedEvent.InputTuple, VetoedEvent.
 
       'Flagged(uint64,address,bytes32,uint64)': TypedContractEvent<FlaggedEvent.InputTuple, FlaggedEvent.OutputTuple, FlaggedEvent.OutputObject>;
       Flagged: TypedContractEvent<FlaggedEvent.InputTuple, FlaggedEvent.OutputTuple, FlaggedEvent.OutputObject>;
+    
+
+      'LimitsSet(uint32,uint8,uint256,uint256)': TypedContractEvent<LimitsSetEvent.InputTuple, LimitsSetEvent.OutputTuple, LimitsSetEvent.OutputObject>;
+      LimitsSet: TypedContractEvent<LimitsSetEvent.InputTuple, LimitsSetEvent.OutputTuple, LimitsSetEvent.OutputObject>;
     
 
       'OrgLimitUpdated(uint32,uint32)': TypedContractEvent<OrgLimitUpdatedEvent.InputTuple, OrgLimitUpdatedEvent.OutputTuple, OrgLimitUpdatedEvent.OutputObject>;
