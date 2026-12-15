@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Design tokens — Relief Fund Transparency (RFT)
+   Thẩm mỹ: "Sổ cái công khai" — giấy ấm, mực đậm, đường kẻ mảnh,
+   con dấu xác minh, chữ mono cho hash.
+   Light = mặc định; dark áp qua class .dark hoặc prefers-color-scheme.
+   ========================================================================== */
+
+:root {
+  /* Nền trang (giấy in) */
+  --paper: #faf7f2;
+  /* Bảng / thẻ (mực đậm trên giấy) */
+  --surface: #ffffff;
+  /* Chữ chính (mực đậm) */
+  --ink: #1b1a17;
+  /* Chữ phụ (đạt AA) */
+  --ink-muted: #5e5a50;
+  /* Đường kẻ sổ kế toán */
+  --rule: #d9d2c3;
+  /* Hành động chính (đất nung / gạch ngói) */
+  --accent: #b4532a;
+  /* Đã xác minh / đủ quorum (xanh rêu) */
+  --verified: #2f6b4f;
+  /* Đang chờ / cảnh báo nhẹ */
+  --warn: #9a6b00;
+  /* Phủ quyết / lỗi (đỏ gạch) */
+  --danger: #a32d2d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14130f;
+    --surface: #1c1a15;
+    --ink: #ede8dd;
+    --ink-muted: #a39d8e;
+    --rule: #36322a;
+    --accent: #e07b4f;
+    --verified: #5db48a;
+    --warn: #e0b04a;
+    --danger: #e5736f;
+  }
+}
+
+.dark {
+  --paper: #14130f;
+  --surface: #1c1a15;
+  --ink: #ede8dd;
+  --ink-muted: #a39d8e;
+  --rule: #36322a;
+  --accent: #e07b4f;
+  --verified: #5db48a;
+  --warn: #e0b04a;
+  --danger: #e5736f;
+}

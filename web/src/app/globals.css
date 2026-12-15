@@ -1,12 +1,75 @@
-@import "tailwindcss";
+@import "../../styles/tokens.css";
 
-/** Root CSS — Tailwind 3.x style vì dùng @tailwindcss/postcss v4.3.x. */
-:root {
-  --background: oklch(100% 0 0);
-  --foreground: oklch(20% 0 0);
+/* Root CSS — theo design system "Sổ cái công khai" (docs/11). */
+html {
+  /* Không cỡ chữ mặc định lớn; để component tự kiểm soát. */
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Chữ tiêu đề (serif, sổ sách) */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  line-height: 1.25;
+  font-weight: 600;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+h1 {
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.5rem;
+}
+
+/* Số liệu kỹ thuật dùng chữ mono, căn phải số */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Đường kẻ sổ kế toán */
+.rule {
+  border-color: var(--rule);
+  border-width: 1px;
+}
+
+/* Focus-visible rõ cho điều hướng bàn phím (a11y WCAG 2.1 AA) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Không dùng gradient như AI mặc định — giữ nguyên token. */
+.a11y-visual-focus {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Giảm chuyển động nếu người dùng yêu cầu */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

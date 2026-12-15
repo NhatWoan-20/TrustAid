@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
+import { bodyFont, displayFont, monoFont } from "@/lib/fonts";
+import { Wagmi } from "@/lib/wagmi";
+import { QueryClientProvider } from "@/lib/queryClient";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,8 +23,20 @@ export default async function RootLayout({
 
   return (
     <html lang={locale}>
-      <body className="antialiased">
-        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+      <body
+        className={`
+          antialiased
+          ${bodyFont.variable}
+          ${displayFont.variable}
+          ${monoFont.variable}
+          bg-paper text-ink
+        `}
+      >
+        <NextIntlClientProvider messages={messages}>
+          <QueryClientProvider>
+            <Wagmi>{children}</Wagmi>
+          </QueryClientProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
