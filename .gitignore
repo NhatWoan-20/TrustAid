@@ -20,3 +20,6 @@ circuits/zkey/*_0000.zkey
 !circuits/zkey/*_final.zkey
 !circuits/zkey/verification_key.json
 .claude/settings.local.json
+
+# UI review screenshots (binary artifacts, không commit vào repo)
+web/screenshots/
