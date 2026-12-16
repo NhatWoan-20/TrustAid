@@ -226,8 +226,10 @@ export function SecurityClient({
 
         {/* Các hạn mức đọc từ contract */}
         <section className="mb-12">
-          <h2 className="text-24 font-display font-semibold text-ink mb-4">Hạn mức & ngân sách</h2>
-          <p className="text-ink-muted mb-6">Giá trị được đọc trực tiếp từ hợp đồng ReliefVault.</p>
+          <h2 className="text-24 font-display font-semibold text-ink mb-4">
+            {t("limitsAndBudget")}
+          </h2>
+          <p className="text-ink-muted mb-6">{t("limitsAndBudgetDesc")}</p>
 
           <div className="grid gap-4 md:grid-cols-3">
             <div className="bg-surface border border-rule rounded p-6">
@@ -237,25 +239,25 @@ export function SecurityClient({
               <p className="text-ink font-mono text-lg tabular-nums mb-2">
                 {formatAmountVND(data.dailyLimit)}
               </p>
-              <p className="text-ink-muted text-xs">
-                Giới hạn tổng số tiền chi được phép trong một ngày.
-              </p>
+              <p className="text-ink-muted text-xs">{t("dailyLimitDesc")}</p>
             </div>
             <div className="bg-surface border border-rule rounded p-6">
               <h3 className="text-18 font-display font-semibold text-ink mb-2">
-                Tổng đã quyên góp
+                {t("totalDonatedLabel")}
               </h3>
               <p className="text-ink font-mono text-lg tabular-nums mb-2">
                 {formatAmountVND(data.totalDonated)}
               </p>
-              <p className="text-ink-muted text-xs">Tổng số tiền MockVND đã quyên góp vào quỹ.</p>
+              <p className="text-ink-muted text-xs">{t("totalDonatedDesc")}</p>
             </div>
             <div className="bg-surface border border-rule rounded p-6">
-              <h3 className="text-18 font-display font-semibold text-ink mb-2">Tổng đề xuất</h3>
+              <h3 className="text-18 font-display font-semibold text-ink mb-2">
+                {t("totalProposalsLabel")}
+              </h3>
               <p className="text-ink font-mono text-lg tabular-nums mb-2">
                 {data.proposalCount.toString()}
               </p>
-              <p className="text-ink-muted text-xs">Số lượng đề xuất đã tạo trên hợp đồng.</p>
+              <p className="text-ink-muted text-xs">{t("totalProposalsDesc")}</p>
             </div>
           </div>
         </section>
@@ -263,24 +265,22 @@ export function SecurityClient({
         {/* Bảng ngưỡng theo tier */}
         <section>
           <h2 className="text-24 font-display font-semibold text-ink mb-4">
-            Bảng ngưỡng phê duyệt & thời gian chờ
+            {t("thresholdTableTitle")}
           </h2>
-          <p className="text-ink-muted mb-6">
-            Mỗi tier yêu cầu số người ký và thời gian chờ khác nhau.
-          </p>
+          <p className="text-ink-muted mb-6">{t("thresholdTableDesc")}</p>
 
           <div className="border border-rule bg-surface rounded overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-rule bg-surface">
                   <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    Tier
+                    {t("tier")}
                   </th>
                   <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    Người ký tối thiểu
+                    {t("minSigners")}
                   </th>
                   <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    Thời gian chờ
+                    {t("challengeWindow")}
                   </th>
                   <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider text-right">
                     {ct("actions")}
@@ -302,6 +302,7 @@ export function SecurityClient({
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button
+                        type="button"
                         onClick={() => void handleVerifyChain()}
                         disabled={checking}
                         variant="outline"

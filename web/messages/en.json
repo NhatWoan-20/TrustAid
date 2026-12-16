@@ -314,6 +314,9 @@
     "verifyRoot": "Verify root matches on-chain",
     "rootValid": "Root matches the on-chain value.",
     "rootInvalid": "Root does not match on-chain.",
+    "revoked": "Revoked",
+    "revokedDescription": "This version has been revoked.",
+    "versionDetail": "Version #{version}",
     "noVersions": "No registry versions yet.",
     "noLeaves": "No leaves in this version."
   },
@@ -335,7 +338,8 @@
     "txHash": "Transaction hash",
     "noAnchors": "No anchors yet.",
     "chainMismatch": "Chain mismatch — a reorg may have occurred.",
-    "verifyChain": "Verify hash chain"
+    "verifyChain": "Verify hash chain",
+    "reportPlaceholder": "Periodic reports will be anchored on-chain and shown here."
   },
   "security": {
     "title": "Security",
@@ -363,7 +367,19 @@
       "eip712": "Every user signature displays full content (anti blind-signing).",
       "zk": "Verify authorization without revealing personal data.",
       "limits": "Spending limits by day, category, and campaign."
-    }
+    },
+    "limitsAndBudget": "Limits & budget",
+    "limitsAndBudgetDesc": "Values read directly from the ReliefVault contract.",
+    "dailyLimitDesc": "Maximum total amount allowed to be disbursed in one day.",
+    "totalDonatedLabel": "Total donated",
+    "totalDonatedDesc": "Total MockVND donated to the vault.",
+    "totalProposalsLabel": "Total proposals",
+    "totalProposalsDesc": "Number of proposals created on the contract.",
+    "thresholdTableTitle": "Approval threshold & delay table",
+    "thresholdTableDesc": "Each tier requires a different number of signers and delay.",
+    "tier": "Tier",
+    "minSigners": "Minimum signers",
+    "challengeWindow": "Delay"
   },
   "dev": {
     "typography": "Vietnamese character check",

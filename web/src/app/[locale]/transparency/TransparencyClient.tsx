@@ -31,11 +31,7 @@ interface TransparencyData {
   auditors: string[];
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  signers: "Người ký",
-  guardians: "Người giám hộ",
-  auditors: "Kiểm toán viên",
-};
+/* Label vai trò được lấy từ i18n để tránh hard-code chuỗi. */
 
 export function TransparencyClient({
   data,
@@ -118,10 +114,7 @@ export function TransparencyClient({
           <p className="text-ink-muted mb-6">{t("anchors")}</p>
 
           {data.auditLogs.length === 0 ? (
-            <EmptyState
-              title={t("noAnchors")}
-              description="Chưa có sự kiện nào được ghi nhận on-chain."
-            />
+            <EmptyState title={t("noAnchors")} description={t("noAnchors")} />
           ) : (
             <div className="border border-rule bg-surface rounded overflow-hidden">
               <table className="w-full text-left border-collapse">
@@ -166,6 +159,7 @@ export function TransparencyClient({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
+                          type="button"
                           onClick={() => void navigator.clipboard.writeText(entry.txHash)}
                           className="text-accent text-xs font-body underline hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                           title={t("copy")}
@@ -205,7 +199,11 @@ export function TransparencyClient({
                       <span className="mt-0.5 text-ink-muted text-xs font-body">{i + 1}.</span>
                       <AddressChip
                         address={addr}
-                        {...(ROLE_LABELS[group.key] ? { label: ROLE_LABELS[group.key] } : {})}
+                        {...(group.key === "signers"
+                          ? { label: t("signers") }
+                          : group.key === "guardians"
+                            ? { label: t("guardians") }
+                            : { label: t("auditors") })}
                       />
                     </li>
                   ))}
@@ -220,9 +218,7 @@ export function TransparencyClient({
           <h2 className="text-24 font-display font-semibold text-ink mb-4">{t("reports")}</h2>
           <div className="bg-surface border border-rule rounded p-8 text-center">
             <p className="text-ink-muted text-sm">{ct("empty")}</p>
-            <p className="text-ink-muted text-xs mt-2">
-              Báo cáo định kỳ sẽ được neo lên chuỗi và hiển thị ở đây.
-            </p>
+            <p className="text-ink-muted text-xs mt-2">{t("reportPlaceholder")}</p>
           </div>
         </section>
       </section>

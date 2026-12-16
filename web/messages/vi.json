@@ -314,6 +314,9 @@
     "verifyRoot": "Kiểm chứng root khớp on-chain",
     "rootValid": "Root khớp với giá trị on-chain.",
     "rootInvalid": "Root không khớp on-chain.",
+    "revoked": "Thu hồi",
+    "revokedDescription": "Phiên bản này đã bị thu hồi.",
+    "versionDetail": "Phiên bản #{version}",
     "noVersions": "Chưa có phiên bản danh sách nào.",
     "noLeaves": "Chưa có lá nào trong phiên bản này."
   },
@@ -335,7 +338,8 @@
     "txHash": "Mã giao dịch",
     "noAnchors": "Chưa có anchor nào.",
     "chainMismatch": "Chuỗi không khớp — có thể đã có reorg.",
-    "verifyChain": "Xác minh chuỗi hash"
+    "verifyChain": "Xác minh chuỗi hash",
+    "reportPlaceholder": "Báo cáo định kỳ sẽ được neo lên chuỗi và hiển thị ở đây."
   },
   "security": {
     "title": "Bảo mật",
@@ -363,7 +367,19 @@
       "eip712": "Mọi chữ ký người dùng hiển thị đầy đủ nội dung (chống blind-signing).",
       "zk": "Xác minh quyền thẩm quyền mà không tiết lộ dữ liệu cá nhân.",
       "limits": "Hạn mức chi theo ngày, danh mục và chiến dịch."
-    }
+    },
+    "limitsAndBudget": "Hạn mức & ngân sách",
+    "limitsAndBudgetDesc": "Giá trị được đọc trực tiếp từ hợp đồng ReliefVault.",
+    "dailyLimitDesc": "Giới hạn tổng số tiền chi được phép trong một ngày.",
+    "totalDonatedLabel": "Tổng đã quyên góp",
+    "totalDonatedDesc": "Tổng số tiền MockVND đã quyên góp vào quỹ.",
+    "totalProposalsLabel": "Tổng đề xuất",
+    "totalProposalsDesc": "Số lượng đề xuất đã tạo trên hợp đồng.",
+    "thresholdTableTitle": "Bảng ngưỡng phê duyệt & thời gian chờ",
+    "thresholdTableDesc": "Mỗi tier yêu cầu số người ký và thời gian chờ khác nhau.",
+    "tier": "Tier",
+    "minSigners": "Người ký tối thiểu",
+    "challengeWindow": "Thời gian chờ"
   },
   "dev": {
     "typography": "Kiểm tra ký tự tiếng Việt",

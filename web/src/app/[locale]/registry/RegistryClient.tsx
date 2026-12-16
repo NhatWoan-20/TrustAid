@@ -67,7 +67,7 @@ export function RegistryClient({
       <Layout>
         <EmptyState
           title={t("noVersions")}
-          description="Chưa có phiên bản danh sách thụ hưởng nào được thiết lập trên chuỗi."
+          description={t("noVersions")}
           action={<Button onClick={() => window.location.reload()}>{ct("retry")}</Button>}
         />
       </Layout>
@@ -165,7 +165,7 @@ export function RegistryClient({
           {data.versions.map((v) => (
             <div key={`v-${v.version}`} className="bg-surface border border-rule rounded p-6">
               <h3 className="text-18 font-display font-semibold text-ink mb-2">
-                Phiên bản #{v.version}
+                {t("versionDetail", { version: v.version })}
               </h3>
               <dl className="space-y-3">
                 <div>
@@ -181,7 +181,7 @@ export function RegistryClient({
                 <div>
                   <dt className="text-ink-muted text-xs font-body">{t("proposal")}</dt>
                   <dd className="text-ink font-mono text-sm tabular-nums mt-1">
-                    {v.relatedProposalId ?? "—"}
+                    {v.relatedProposalId ?? ct("unknown")}
                   </dd>
                 </div>
               </dl>
@@ -189,7 +189,7 @@ export function RegistryClient({
                 <StampBadge verified={v.isValid && !v.revoked} />
                 {v.revoked && (
                   <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#fbeaea] border border-[#E5736F]/30 text-[#A32D2D] text-xs font-body">
-                    Thu hồi
+                    {t("revoked")}
                   </span>
                 )}
               </div>
@@ -197,7 +197,7 @@ export function RegistryClient({
                 className={`mt-3 text-sm font-body ${v.isValid && !v.revoked ? "text-[#2F6B4F]" : "text-[#A32D2D]"}`}
               >
                 {v.revoked
-                  ? "Phiên bản này đã bị thu hồi."
+                  ? t("revokedDescription")
                   : v.isValid
                     ? t("rootValid")
                     : t("rootInvalid")}
