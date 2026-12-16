@@ -8,7 +8,7 @@ export function AddressChip({ address, label }: { address: string; label?: strin
   return (
     <span
       title={address}
-      className="inline-flex items-center gap-1.5 rounded border border-rule bg-surface px-2.5 py-1 text-xs font-mono text-ink hover:bg-[#f5efe5] transition-colors cursor-default"
+      className="inline-flex items-center gap-1.5 rounded border border-rule bg-surface px-2.5 py-1 text-xs font-mono text-ink hover:bg-paper transition-colors cursor-default"
     >
       {label && <span className="text-ink-muted">{label}</span>}
       {short}

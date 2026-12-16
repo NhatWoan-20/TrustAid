@@ -168,6 +168,18 @@ export const reliefVaultAbi = [
     type: "function",
   },
   {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "uint32", name: "campaignId", type: "uint32" },
+      { indexed: true, internalType: "address", name: "donor", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      { indexed: false, internalType: "bytes32", name: "donorCommitment", type: "bytes32" },
+      { indexed: false, internalType: "uint256", name: "receiptNonce", type: "uint256" },
+    ],
+    name: "Donated",
+    type: "event",
+  },
+  {
     inputs: [{ internalType: "uint64", name: "id", type: "uint64" }],
     name: "revokeApproval",
     outputs: [],
