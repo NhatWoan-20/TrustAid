@@ -8,11 +8,13 @@ export function Button({
   disabled,
   onClick,
   children,
+  type = "button",
 }: {
   className?: string;
   variant?: "default" | "outline";
   disabled?: boolean;
   onClick?: () => void;
+  type?: "button" | "submit" | "reset";
   children: React.ReactNode;
 }) {
   const base =
@@ -24,6 +26,7 @@ export function Button({
 
   return (
     <button
+      type={type}
       className={cn(base, variants[variant], className)}
       disabled={disabled}
       onClick={onClick}

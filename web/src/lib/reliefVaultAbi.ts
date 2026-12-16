@@ -157,6 +157,17 @@ export const reliefVaultAbi = [
     type: "function",
   },
   {
+    inputs: [
+      { internalType: "uint32", name: "campaignId", type: "uint32" },
+      { internalType: "uint256", name: "amount", type: "uint256" },
+      { internalType: "bytes32", name: "donorCommitment", type: "bytes32" },
+    ],
+    name: "donate",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
     inputs: [{ internalType: "uint64", name: "id", type: "uint64" }],
     name: "revokeApproval",
     outputs: [],
