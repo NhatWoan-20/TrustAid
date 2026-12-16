@@ -25,7 +25,7 @@ export async function auditorRoutes(app: FastifyInstance) {
         if (newEta) {
           updateData.eta = new Date(newEta * 1000);
         }
-        const proposal = await prisma.proposal.update({
+        await prisma.proposal.update({
           where: { id: proposalId },
           data: updateData,
         });

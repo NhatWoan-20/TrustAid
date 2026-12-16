@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../../lib/rbac.js";
 import { generateProofJob } from "./prover.service.js";
@@ -81,7 +82,5 @@ function cryptoRandomId(): string {
 }
 
 function cryptoRandomBytes(size: number): Buffer {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const crypto = require("crypto");
-  return crypto.randomBytes(size);
+  return randomBytes(size);
 }

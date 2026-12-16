@@ -145,12 +145,14 @@ describe("ReliefVault - Property invariants (I1–I10 subset)", function () {
               await vault
                 .connect(proposer)
                 .createProposal(0, await disbursePayload(), ethers.ZeroHash, "ipfs://pp");
-              const eligible = [...modelSigners].filter((a) => a !== proposer.address);
-              if (eligible.length === 0) break;
-              const approver = eligible[Math.floor(Math.random() * eligible.length)] as string;
-              await vault.connect(signers.find((s) => s.address === approver)!).approve(nextId);
-              modelApprovals.set(nextId, new Set([approver]));
-              nextId++;
+              {
+                const eligible = [...modelSigners].filter((a) => a !== proposer.address);
+                if (eligible.length === 0) break;
+                const approver = eligible[Math.floor(Math.random() * eligible.length)] as string;
+                await vault.connect(signers.find((s) => s.address === approver)!).approve(nextId);
+                modelApprovals.set(nextId, new Set([approver]));
+                nextId++;
+              }
               break;
           }
 

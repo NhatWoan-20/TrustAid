@@ -3,15 +3,12 @@
 import { useTranslations } from "next-intl";
 import { formatAmountVND } from "@/lib/i18n";
 import { Layout } from "@/components/layout/Layout";
-import { AmountVND } from "@/components/ui/AmountVND";
 import { AddressChip } from "@/components/ui/AddressChip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ChainStatus } from "@/components/ui/ChainStatus";
 import { Button } from "@/components/ui/Button";
-
-const CONTRACT_ADDRESS = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9" as const;
 
 interface CampaignViewData {
   id: string;

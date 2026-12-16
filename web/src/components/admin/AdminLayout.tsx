@@ -9,24 +9,41 @@ import { Button } from "@/components/ui/Button";
 /** Hộp-admin layout: thanh bên vai trò-nhận biết, không hard-code vai trò. */
 interface AdminLayoutProps {
   children: React.ReactNode;
-  user: { address: string; role: string } | null;
+  user: { address: string; role: string | null } | null;
   onLogout: () => void;
 }
 
 const NAV_ITEMS = [
-  { key: "dashboard", labelKey: "nav.dashboard", href: "/admin" },
-  { key: "proposals", labelKey: "nav.proposals", href: "/admin/proposals" },
-  { key: "newProposal", labelKey: "nav.newProposal", href: "/admin/proposals/new" },
-  { key: "signing", labelKey: "nav.signing", href: "/admin/signing" },
-  { key: "beneficiaries", labelKey: "nav.beneficiaries", href: "/admin/beneficiaries" },
-  { key: "audit", labelKey: "nav.audit", href: "/admin/audit" },
+  { key: "dashboard", labelKey: "nav.dashboard", href: "/admin", roles: null },
+  { key: "proposals", labelKey: "nav.proposals", href: "/admin/proposals", roles: null },
+  {
+    key: "newProposal",
+    labelKey: "nav.newProposal",
+    href: "/admin/proposals/new",
+    roles: ["OPERATOR"],
+  },
+  { key: "signing", labelKey: "nav.signing", href: "/admin/signing", roles: ["SIGNER"] },
+  {
+    key: "beneficiaries",
+    labelKey: "nav.beneficiaries",
+    href: "/admin/beneficiaries",
+    roles: ["OPERATOR"],
+  },
+  { key: "audit", labelKey: "nav.audit", href: "/admin/audit", roles: ["AUDITOR", "GUARDIAN"] },
 ] as const;
+
+type Role = (typeof NAV_ITEMS)[number]["roles"];
 
 export function AdminLayout({ children, user, onLogout }: AdminLayoutProps) {
   const t = useTranslations("admin");
   const ct = useTranslations("common");
   const pathname = usePathname();
   useAccount();
+
+  const role = user?.role ?? null;
+  const visibleNav = NAV_ITEMS.filter(
+    (item) => !item.roles || (role && (item.roles as readonly string[]).includes(role)),
+  );
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -41,7 +58,7 @@ export function AdminLayout({ children, user, onLogout }: AdminLayoutProps) {
             </span>
           </div>
           <nav className="hidden md:flex items-center gap-6 text-sm font-body">
-            {NAV_ITEMS.map((item) => {
+            {visibleNav.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link

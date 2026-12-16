@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { publicClient } from "@/lib/viem";
 import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
-import { formatDateVN, truncateAddress } from "@/lib/i18n";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";

@@ -38,7 +38,7 @@ export default function AuditPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/v1/audit-log`);
+      const res = await fetch(`${API_BASE}/v1/audit-log`, { credentials: "include" });
       if (!res.ok) throw new Error(et("network"));
       const data = await res.json();
       setLogs(data.logs ?? []);
@@ -56,7 +56,7 @@ export default function AuditPage() {
   // Fetch role from session (F-05 fix — previously hardcoded "AUDITOR")
   useEffect(() => {
     let mounted = true;
-    fetch(`${API_BASE}/v1/auth/session`)
+    fetch(`${API_BASE}/v1/auth/session`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -72,7 +72,7 @@ export default function AuditPage() {
 
   return (
     <AdminLayout
-      user={{ address: walletAddress ?? "", role: userRole ?? "AUDITOR" }}
+      user={{ address: walletAddress ?? "", role: userRole ?? null }}
       onLogout={() => {}}
     >
       <nav className="mb-8">

@@ -17,7 +17,6 @@ export function QuorumMeter({
 }) {
   const t = useTranslations("proposal");
   const approved = signers.filter((s) => s.approved).length;
-  const percent = Math.min(100, Math.round((approved / Math.max(signers.length, 1)) * 100));
   const needed = Math.max(0, threshold - approved);
 
   return (

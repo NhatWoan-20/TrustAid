@@ -10,6 +10,10 @@ import { ErrorState } from "@/components/ui/ErrorState";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
 
+// Giới hạn file CSV (L-02): tối đa 5MB, MIME whitelist
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ACCEPTED_MIME = ["text/csv", "application/vnd.ms-excel", "text/plain"];
+
 interface BeneficiaryRow {
   fullName: string;
   cccd: string;
@@ -42,6 +46,7 @@ export default function BeneficiariesPage() {
   const [registryRoot, setRegistryRoot] = useState<string | null>(null);
   const [leafCount, setLeafCount] = useState<number | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [kek, setKek] = useState<string | null>(null);
 
   // Mask PII: CCCD 079****123, SĐT 079****123
   function maskId(value: string): string {
@@ -58,6 +63,23 @@ export default function BeneficiariesPage() {
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
     return btoa(String.fromCharCode(...bytes));
+  }
+
+  /** Mã hoá giá trị bằng AES-256-GCM với KEK (base64). Trả về iv:ciphertext base64. */
+  async function encryptWithKek(value: string, kekBase64: string): Promise<string> {
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      Uint8Array.from(atob(kekBase64), (c) => c.charCodeAt(0)),
+      { name: "AES-GCM" },
+      false,
+      ["encrypt"],
+    );
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encoded = new TextEncoder().encode(value);
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, keyMaterial, encoded);
+    const ivB64 = btoa(String.fromCharCode(...Array.from(iv)));
+    const ctB64 = btoa(String.fromCharCode(...Array.from(new Uint8Array(ciphertext))));
+    return `${ivB64}:${ctB64}`;
   }
 
   const parseCsv = useCallback((text: string): BeneficiaryRow[] => {
@@ -88,6 +110,17 @@ export default function BeneficiariesPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // L-02: kiểm tra kích thước và MIME trước khi đọc
+    if (file.size > MAX_FILE_SIZE) {
+      setError(b("error", { message: "File quá lớn (tối đa 5MB)." }));
+      return;
+    }
+    if (!ACCEPTED_MIME.includes(file.type) && !file.name.toLowerCase().endsWith(".csv")) {
+      setError(b("error", { message: "Chỉ chấp nhận file .csv." }));
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (ev) => {
       const text = ev.target?.result as string;
@@ -114,7 +147,7 @@ export default function BeneficiariesPage() {
   // Fetch role from session (F-05 fix — previously hardcoded "OPERATOR")
   useEffect(() => {
     let mounted = true;
-    fetch(`${API_BASE}/v1/auth/session`)
+    fetch(`${API_BASE}/v1/auth/session`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -133,15 +166,29 @@ export default function BeneficiariesPage() {
       setError(b("error", { message: "Không có dữ liệu CSV" }));
       return;
     }
+    // H-01: sinh KEK mỗi lần import, KHÔNG được gửi kek lên backend.
+    const kekBase64 = generateKek();
+    setKek(kekBase64);
     setLoading(true);
     setError(null);
     try {
+      const encRows = await Promise.all(
+        rows.map(async (r) => ({
+          nameEnc: await encryptWithKek(r.fullName, kekBase64),
+          cccdEnc: await encryptWithKek(r.cccd, kekBase64),
+          phoneEnc: await encryptWithKek(r.phone, kekBase64),
+          addressEnc: await encryptWithKek(r.address, kekBase64),
+          saltEnc: await encryptWithKek(r.salt, kekBase64),
+          entitlementCap: r.entitlementCap,
+          regionCode: r.regionCode,
+        })),
+      );
       const res = await fetch(`${API_BASE}/v1/beneficiaries/import`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
-          rows,
-          kek: generateKek(), // 32-byte KEK (random, ≥128 bit salt)
+          rows: encRows,
           registryVersion: Date.now(),
         }),
       });
@@ -174,6 +221,7 @@ export default function BeneficiariesPage() {
       const res = await fetch(`${API_BASE}/v1/registry/build`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           version: Date.now(),
           leaves: rows.map(() => "0x" + "00".repeat(32)),
@@ -192,7 +240,7 @@ export default function BeneficiariesPage() {
 
   return (
     <AdminLayout
-      user={{ address: walletAddress ?? "", role: userRole ?? "OPERATOR" }}
+      user={{ address: walletAddress ?? "", role: userRole ?? null }}
       onLogout={() => {}}
     >
       <nav className="mb-8">

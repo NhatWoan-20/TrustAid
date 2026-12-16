@@ -14,12 +14,10 @@
 
 import hre from "hardhat";
 import { ethers } from "ethers";
-import { createRequire } from "module";
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
 
-const require = createRequire(import.meta.url);
 const __dirname = join(fileURLToPath(import.meta.url), "..");
 
 type Profile = "demo" | "prod";
@@ -98,7 +96,7 @@ function artifactPath(contractName: string): string {
   return join(__dirname, "..", "artifacts", "contracts", dir, solFile, `${contractName}.json`);
 }
 
-function readArtifact(contractName: string): any {
+function readArtifact(contractName: string): Record<string, unknown> {
   const p = artifactPath(contractName);
   if (!existsSync(p)) {
     throw new Error(`Artifact not found: ${p}. Run 'npm run build' first.`);
@@ -115,12 +113,15 @@ async function main(): Promise<void> {
   }
 
   const cfg = PROFILES[profile];
-  const chainName = String((hre.network as any).name ?? "localhost");
+  const chainName = String((hre.network as unknown as { name?: unknown }).name ?? "localhost");
   // Kết nối trực tiếp tới hardhat node đang chạy (localhost → 127.0.0.1:8545)
   const rpcUrl =
     chainName === "localhost"
       ? "http://127.0.0.1:8545"
-      : String(((hre.network as any).config as any)?.url ?? "");
+      : String(
+          ((hre.network as unknown as { config?: { url?: unknown } }).config as { url?: unknown })
+            ?.url ?? "",
+        );
   if (!rpcUrl) throw new Error(`No RPC URL for network ${chainName}`);
   const provider = new ethers.JsonRpcProvider(rpcUrl);
   const network = await provider.getNetwork();
@@ -129,6 +130,7 @@ async function main(): Promise<void> {
   const deployerSigner = signers[0] as ethers.Signer;
   const deployer = await deployerSigner.getAddress();
 
+  // eslint-disable-next-line no-console
   console.log(
     `[deploy] profile=${profile} chain=${chainName} (chainId=${chainId}) deployer=${deployer}`,
   );
@@ -144,9 +146,13 @@ async function main(): Promise<void> {
   const predictedRegistry = ethers.getCreateAddress({ from: deployer, nonce: initialNonce + 2 });
   const predictedVault = ethers.getCreateAddress({ from: deployer, nonce: initialNonce + 3 });
 
+  // eslint-disable-next-line no-console
   console.log(`[deploy] predictedMockVND=${predictedMockVND}`);
+  // eslint-disable-next-line no-console
   console.log(`[deploy] predictedVerifier=${predictedVerifier}`);
+  // eslint-disable-next-line no-console
   console.log(`[deploy] predictedRegistry=${predictedRegistry}`);
+  // eslint-disable-next-line no-console
   console.log(`[deploy] predictedVault=${predictedVault}`);
 
   // =====================================================================
@@ -154,10 +160,14 @@ async function main(): Promise<void> {
   // =====================================================================
   const deployContract = async (
     contractName: string,
-    constructorArgs: any[] = [],
+    constructorArgs: unknown[] = [],
   ): Promise<{ address: string; txHash: string }> => {
     const artifact = readArtifact(contractName);
-    const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode, deployerSigner);
+    const factory = new ethers.ContractFactory(
+      artifact.abi as ethers.InterfaceAbi,
+      artifact.bytecode as string,
+      deployerSigner,
+    );
     const contract = await factory.deploy(...constructorArgs);
     await contract.waitForDeployment();
     const address = contract.target as string;
@@ -166,13 +176,16 @@ async function main(): Promise<void> {
   };
 
   const mockVND = await deployContract("MockVND"); // nonce
+  // eslint-disable-next-line no-console
   console.log(`[deploy] MockVND: ${mockVND.address}`);
 
   const verifier = await deployContract("Groth16Verifier"); // nonce + 1
+  // eslint-disable-next-line no-console
   console.log(`[deploy] Groth16Verifier (EligibilityVerifier): ${verifier.address}`);
 
   // Registry constructor cần Vault address (immutable) — dùng predictedVault
   const registry = await deployContract("BeneficiaryRegistry", [predictedVault]); // nonce + 2
+  // eslint-disable-next-line no-console
   console.log(`[deploy] BeneficiaryRegistry: ${registry.address}`);
 
   // Lấy signer/guardian/auditor từ signers (index 1..5 signer, 6 guardian, 7 auditor)
@@ -191,6 +204,7 @@ async function main(): Promise<void> {
     verifier.address,
     profile === "demo" ? 0 : 1, // profile: 0=demo, 1=prod
   ]); // nonce + 3
+  // eslint-disable-next-line no-console
   console.log(`[deploy] ReliefVault: ${vault.address}`);
 
   // Xác thực địa chỉ dự đoán khớp
@@ -216,7 +230,7 @@ async function main(): Promise<void> {
   // =====================================================================
   // 3. registry.setVault(vault) — assertion: Registry đã biết vault từ constructor
   // =====================================================================
-  const registryAbi = readArtifact("BeneficiaryRegistry").abi;
+  const registryAbi = readArtifact("BeneficiaryRegistry").abi as ethers.InterfaceAbi;
   const registryContract = new ethers.Contract(
     registry.address,
     registryAbi,
@@ -228,12 +242,13 @@ async function main(): Promise<void> {
       `SR-08 violation: registry.vault=${registryVault} != vault.address=${vault.address}`,
     );
   }
+  // eslint-disable-next-line no-console
   console.log(`[deploy] registry.vault = ${registryVault} (matches Vault)`);
 
   // =====================================================================
   // 4. Deployer renounceRole mọi quyền (không ai giữ admin EOA)
   // =====================================================================
-  const vaultAbi = readArtifact("ReliefVault").abi;
+  const vaultAbi = readArtifact("ReliefVault").abi as ethers.InterfaceAbi;
   const vaultContract = new ethers.Contract(vault.address, vaultAbi, deployerSigner) as unknown as {
     DEFAULT_ADMIN_ROLE: () => Promise<string>;
     SIGNER_ROLE: () => Promise<string>;
@@ -260,6 +275,7 @@ async function main(): Promise<void> {
   if (!(await vaultContract.hasRole(PROPOSER_ROLE_BYTES, signerAddresses[0]!))) {
     const tx = await vaultContract.grantRole(PROPOSER_ROLE_BYTES, signerAddresses[0]!);
     await tx.wait();
+    // eslint-disable-next-line no-console
     console.log(`[deploy] grantRole PROPOSER_ROLE → ${signerAddresses[0]}`);
   }
 
@@ -267,6 +283,7 @@ async function main(): Promise<void> {
     if (await vaultContract.hasRole(role, deployer)) {
       const tx = await vaultContract.renounceRole(role, deployer);
       await tx.wait();
+      // eslint-disable-next-line no-console
       console.log(`[deploy] deployer renounceRole ${role}`);
     }
   }
@@ -303,6 +320,7 @@ async function main(): Promise<void> {
     throw new Error(`SR-08 violation: PROPOSER_ROLE not held by signer ${proposerHolder}`);
   }
 
+  // eslint-disable-next-line no-console
   console.log("[deploy] SR-08 post-deploy assertions passed");
 
   // =====================================================================
@@ -334,6 +352,7 @@ async function main(): Promise<void> {
   const deployDir = join(__dirname, "..", "deployments");
   mkdirSync(deployDir, { recursive: true });
   writeFileSync(deploymentPath(chainName), JSON.stringify(deployments, null, 2));
+  // eslint-disable-next-line no-console
   console.log(`[deploy] Wrote ${deploymentPath(chainName)}`);
 
   // =====================================================================
@@ -345,13 +364,16 @@ async function main(): Promise<void> {
   for (const { name, contractName } of cfg.abis) {
     const artifact = readArtifact(contractName);
     writeFileSync(join(abiDir, `${name}.json`), JSON.stringify(artifact.abi, null, 2));
+    // eslint-disable-next-line no-console
     console.log(`[deploy] Exported ABI: packages/shared/abis/${name}.json`);
   }
 
+  // eslint-disable-next-line no-console
   console.log("[deploy] Done.");
 }
 
 main().catch((error) => {
+  // eslint-disable-next-line no-console
   console.error(error);
   process.exitCode = 1;
 });

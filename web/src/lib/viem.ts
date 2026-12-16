@@ -1,6 +1,5 @@
-import { createPublicClient, createWalletClient, http, type PublicClient } from "viem";
+import { createPublicClient, http, type PublicClient } from "viem";
 import { foundry, sepolia } from "viem/chains";
-import { wagmiConfig } from "@/lib/wagmi";
 
 /** Viem clients cấu hình theo chain đang chạy (Hardhat local 31337 / Sepolia 11155111). */
 

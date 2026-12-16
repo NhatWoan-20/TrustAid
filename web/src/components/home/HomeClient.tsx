@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatAmountVND, formatDateVN } from "@/lib/i18n";
+import { formatDateVN } from "@/lib/i18n";
 import { ChainStatus } from "@/components/ui/ChainStatus";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AmountVND } from "@/components/ui/AmountVND";

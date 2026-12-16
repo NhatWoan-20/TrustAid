@@ -51,7 +51,7 @@ export default function AuditorPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/v1/proposals/inbox`);
+      const res = await fetch(`${API_BASE}/v1/proposals/inbox`, { credentials: "include" });
       if (!res.ok) throw new Error(et("network"));
       const data = await res.json();
       setItems(
@@ -82,7 +82,7 @@ export default function AuditorPage() {
   // Fetch role from session (F-05 fix — previously hardcoded "AUDITOR")
   useEffect(() => {
     let mounted = true;
-    fetch(`${API_BASE}/v1/auth/session`)
+    fetch(`${API_BASE}/v1/auth/session`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -143,6 +143,7 @@ export default function AuditorPage() {
       const res = await fetch(`${API_BASE}/v1/auditor/reveal`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(et("generic"));
@@ -158,7 +159,7 @@ export default function AuditorPage() {
 
   return (
     <AdminLayout
-      user={{ address: walletAddress ?? "", role: userRole ?? "AUDITOR" }}
+      user={{ address: walletAddress ?? "", role: userRole ?? null }}
       onLogout={() => {}}
     >
       <nav className="mb-8">
@@ -176,9 +177,7 @@ export default function AuditorPage() {
       <h1 className="text-36 font-display font-semibold text-ink mb-2">{a("title")}</h1>
       <p className="text-ink-muted mb-10">{a("desc")}</p>
 
-      {error && (
-        <ErrorState title={a("error")} description={error.replace("Action failed: ", "")} />
-      )}
+      {error && <ErrorState title={a("error")} description={error} />}
 
       {loading && (
         <section className="flex flex-col items-center justify-center h-[300px]">

@@ -3,10 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { publicClient } from "@/lib/viem";
-import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
-import { formatDateVN, normalizeSearch, truncateAddress } from "@/lib/i18n";
+import { formatDateVN, normalizeSearch } from "@/lib/i18n";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/Button";
 import { AddressChip } from "@/components/ui/AddressChip";
@@ -75,8 +72,6 @@ export function ProposalsClient({
   const ct = useTranslations("common");
   const et = useTranslations("errors");
   const nt = useTranslations("nav");
-  const pathname = usePathname();
-  const locale = pathname.split("/")[1] ?? "vi";
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [search, setSearch] = useState<string>("");
 

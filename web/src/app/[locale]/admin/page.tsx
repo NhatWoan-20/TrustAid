@@ -3,19 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useState, useEffect, useCallback } from "react";
 import { useAccount, useWalletClient } from "wagmi";
-import { publicClient } from "@/lib/viem";
-import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { formatAmountVND, formatDateVN, truncateAddress } from "@/lib/i18n";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
-
-const CONTRACT_ADDRESS = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9" as const;
 
 interface ProposalItem {
   id: string;
@@ -41,7 +36,6 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function AdminPage() {
   const t = useTranslations("admin");
-  const ct = useTranslations("common");
   const st = useTranslations("signing");
   const et = useTranslations("errors");
   const { address: walletAddress } = useAccount();
@@ -52,18 +46,6 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [inbox, setInbox] = useState<ProposalItem[] | null>(null);
   const [inboxLoading, setInboxLoading] = useState(false);
-
-  // Load role from contract (hasRole for each admin role)
-  const loadRole = useCallback(async () => {
-    if (!walletAddress) return;
-    try {
-      const roles = ["OPERATOR", "SIGNER", "GUARDIAN", "AUDITOR"] as const;
-      // Map role names to bytes32 role hashes would need contract; for MVP use session role
-      // Display role from session if available
-    } catch {
-      // ignore
-    }
-  }, [walletAddress]);
 
   // Fetch inbox from backend (requires session)
   const fetchInbox = useCallback(async () => {

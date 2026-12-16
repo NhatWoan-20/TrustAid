@@ -35,7 +35,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
           args: [i],
         });
 
-        const [cid, _token, _budget, active, _metadataURI] = result as unknown as [
+        const [cid, , , active, _metadataURI] = result as unknown as [
           bigint,
           string,
           bigint,

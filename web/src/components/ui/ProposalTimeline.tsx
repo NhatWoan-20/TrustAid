@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { formatDateVN } from "@/lib/i18n";
 
 export interface TimelineStep {
@@ -10,8 +9,6 @@ export interface TimelineStep {
 }
 
 export function ProposalTimeline({ steps }: { steps: TimelineStep[] }) {
-  const t = useTranslations("proposal");
-
   return (
     <div className="bg-surface border border-rule rounded p-6 relative">
       <div className="absolute left-3 top-6 bottom-6 w-0.5 bg-rule" />

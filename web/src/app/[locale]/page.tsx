@@ -43,21 +43,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         // proposals() trả tuple: [id, pType, proposer, createdAt, eta, expiresAt, tier,
         // status, flagged, payloadHash, evidenceRoot, metadataURI, signerSetVersion]
-        const [
-          id,
-          pType,
-          _proposer,
-          createdAt,
-          _eta,
-          _expiresAt,
-          _tier,
-          status,
-          _flagged,
-          _payloadHash,
-          _evidenceRoot,
-          _metadataURI,
-          _signerSetVersion,
-        ] = proposal as unknown as [
+        const [id, pType, , createdAt, , , , status, , , , ,] = proposal as unknown as [
           bigint,
           number,
           string,

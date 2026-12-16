@@ -1,9 +1,10 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { requireAuth, type AuthenticatedRequest } from "../../lib/rbac.js";
+import type { AuthenticatedRequest } from "../../lib/rbac.js";
 import { recordAuditLog } from "../audit/audit.service.js";
 import { prisma } from "../../lib/prisma.js";
-import { createPublicClient, http, createWalletClient, parseEther } from "viem";
+import { createWalletClient, http } from "viem";
+import { localhost } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 
 const relaySchema = z.object({
@@ -48,7 +49,6 @@ export async function relayRoutes(app: FastifyInstance) {
 
     try {
       const rpcUrl = process.env.RPC_URL ?? "http://127.0.0.1:8545";
-      const chainId = Number(process.env.CHAIN_ID ?? 31337);
 
       // Lấy contract address từ env hoặc hardcode fallback
       const contractAddress = process.env.CONTRACT_ADDRESS;
@@ -57,18 +57,15 @@ export async function relayRoutes(app: FastifyInstance) {
       }
 
       const account = privateKeyToAccount(relayerKey as `0x${string}`);
-      const publicClient = createPublicClient({ chain: undefined as any, transport: http(rpcUrl) });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const walletClient = createWalletClient({
         account,
-        chain: undefined as any,
+        chain: localhost,
         transport: http(rpcUrl),
       });
 
       // Gọi approveBySig(id, signer, deadline, sig)
       const hash = await walletClient.writeContract({
         address: contractAddress as `0x${string}`,
-        chain: undefined as any,
         functionName: "approveBySig",
         abi: [
           {

@@ -7,18 +7,10 @@ import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
 import { formatAmountVND } from "@/lib/i18n";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StampBadge } from "@/components/ui/StampBadge";
 
 const VAULT_ADDRESS = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9" as const;
-
-// Tier → ngưỡng & thời gian chờ (đọc trực tiếp từ contract qua deployment).
-const THRESHOLD_TABLE: Record<number, { signers: number; delaySeconds: number }> = {
-  1: { signers: 3, delaySeconds: 60 },
-  2: { signers: 4, delaySeconds: 120 },
-  3: { signers: 5, delaySeconds: 180 },
-};
 
 interface SecurityData {
   paused: boolean;

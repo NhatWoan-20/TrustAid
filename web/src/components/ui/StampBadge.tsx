@@ -1,10 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-
 export function StampBadge({ verified = true }: { verified?: boolean }) {
-  const t = useTranslations("common");
-
   return (
     <div
       className={`inline-flex items-center gap-2 px-3 py-2 rounded border ${

@@ -6,7 +6,6 @@ import { publicClient } from "@/lib/viem";
 import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
 import { formatDateVN } from "@/lib/i18n";
 import { Layout } from "@/components/layout/Layout";
-import { AmountVND } from "@/components/ui/AmountVND";
 import { AddressChip } from "@/components/ui/AddressChip";
 import { HashChip } from "@/components/ui/HashChip";
 import { StampBadge } from "@/components/ui/StampBadge";
@@ -175,6 +174,7 @@ export function ProposalClient({
       await publicClient.waitForTransactionReceipt({ hash });
       window.location.reload();
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.error(`${fnName} failed:`, err);
     }
   };

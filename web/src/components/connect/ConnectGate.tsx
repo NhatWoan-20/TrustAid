@@ -12,7 +12,7 @@ export function ConnectGate({
   onDisconnect?: () => void;
 }) {
   const { address, isConnected, isReconnecting } = useAccount();
-  const { connect, connectors, isPending, error } = useConnect();
+  const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const connector = connectors[0];
 

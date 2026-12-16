@@ -7,6 +7,7 @@ import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { AddressChip } from "@/components/ui/AddressChip";
 import { formatAmountVND } from "@/lib/i18n";
@@ -39,7 +40,7 @@ export default function GuardianPage() {
 
   const [items, setItems] = useState<ProposalItem[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
 
@@ -47,7 +48,7 @@ export default function GuardianPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/v1/proposals/inbox`);
+      const res = await fetch(`${API_BASE}/v1/proposals/inbox`, { credentials: "include" });
       if (!res.ok) throw new Error(et("network"));
       const data = await res.json();
       setItems(
@@ -77,7 +78,7 @@ export default function GuardianPage() {
   // Fetch role from session (F-05 fix — previously hardcoded "GUARDIAN")
   useEffect(() => {
     let mounted = true;
-    fetch(`${API_BASE}/v1/auth/session`)
+    fetch(`${API_BASE}/v1/auth/session`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -119,7 +120,7 @@ export default function GuardianPage() {
 
   return (
     <AdminLayout
-      user={{ address: walletAddress ?? "", role: userRole ?? "GUARDIAN" }}
+      user={{ address: walletAddress ?? "", role: userRole ?? null }}
       onLogout={() => {}}
     >
       <nav className="mb-8">
@@ -136,6 +137,8 @@ export default function GuardianPage() {
 
       <h1 className="text-36 font-display font-semibold text-ink mb-2">{g("title")}</h1>
       <p className="text-ink-muted mb-10">{g("desc")}</p>
+
+      {error && <ErrorState title={g("error")} description={error} onRetry={fetchItems} />}
 
       {loading && (
         <section className="flex flex-col items-center justify-center h-[300px]">

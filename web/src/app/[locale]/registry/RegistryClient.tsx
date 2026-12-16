@@ -4,8 +4,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { publicClient } from "@/lib/viem";
 import { beneficiaryRegistryAbi } from "@/lib/beneficiaryRegistryAbi";
-import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
-import { formatDateVN } from "@/lib/i18n";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -14,7 +12,6 @@ import { HashChip } from "@/components/ui/HashChip";
 import { StampBadge } from "@/components/ui/StampBadge";
 
 const REGISTRY_ADDRESS = "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0" as const;
-const VAULT_ADDRESS = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9" as const;
 
 interface RegistryVersion {
   version: number;

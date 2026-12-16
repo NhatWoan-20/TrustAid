@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 
 import SigningPage from "@/app/[locale]/admin/signing/page";
+import { publicClient } from "@/lib/viem";
 
 /* =====================================================================
  * Mocks — SigningPage imports wagmi, next-intl, @/lib/viem, @/lib/reliefVaultAbi
@@ -85,9 +86,14 @@ vi.mock("next-intl", () => ({
   },
 }));
 
+// Mock wallet client, overridable per test. Declared before vi.mock so the
+// factory (invoked when wagmi is first imported) can reference it without TDz.
+type MockWalletClient = { signTypedData: ReturnType<typeof vi.fn> };
+let mockWalletClient = { signTypedData: vi.fn() } as unknown as MockWalletClient;
+
 vi.mock("wagmi", () => ({
   useAccount: () => ({ address: MOCK_ADDRESS }),
-  useWalletClient: () => ({ data: null }),
+  useWalletClient: () => ({ data: mockWalletClient }),
   useChainId: () => 31337,
   usePublicClient: () => null,
 }));
@@ -155,13 +161,15 @@ vi.mock("@/components/admin/AdminLayout", () => ({
 }));
 
 // Mock fetch globally — default impl for both auth/session and other endpoints
-const mockFetch = vi.fn((url) => {
+// Typed as ReturnType<typeof vi.fn> so any mock implementation is accepted.
+const mockFetch = vi.fn() as unknown as ReturnType<typeof vi.fn>;
+mockFetch.mockImplementation((url: string) => {
   if (String(url).includes("/v1/auth/session")) {
     return Promise.resolve({ ok: true, json: async () => ({ role: "SIGNER" }) });
   }
   return Promise.resolve({ ok: true, json: async () => ({ proposals: [] }) });
 });
-global.fetch = mockFetch;
+global.fetch = mockFetch as unknown as typeof fetch;
 
 /* =====================================================================
  * Minimal render helper (react-dom createRoot + act, no testing-library)
@@ -174,10 +182,17 @@ async function renderPage() {
     const root = ReactDOM.createRoot(container);
     root.render(<SigningPage />);
   });
-  // flush the async fetch effects
-  await new Promise((r) => setTimeout(r, 0));
-  await act(async () => {});
+  // flush the async fetch effects (microtask flush works with fake timers too)
+  await flushAll();
   return container;
+}
+
+// Flush nhiều lượt microtask để đảm bảo toàn bộ promise chain (fetch → json → setState)
+// được chạy xong, kể cả dưới vi.useFakeTimers().
+async function flushAll() {
+  for (let i = 0; i < 8; i++) {
+    await act(async () => {});
+  }
 }
 
 /* =====================================================================
@@ -303,6 +318,14 @@ describe("SigningPage — payloadHash tamper block (docs/06 §2 #4)", () => {
 describe("SigningPage — typed_data_review_shows_all_fields (docs/06 §2)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Đảm bảo mockFetch có implementation mặc định (vi.restoreAllMocks trong
+    // afterEach của describe trước có thể đã xóa nó).
+    mockFetch.mockImplementation((url: string) => {
+      if (String(url).includes("/v1/auth/session")) {
+        return Promise.resolve({ ok: true, json: async () => ({ role: "SIGNER" }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ proposals: [] }) });
+    });
   });
 
   afterEach(() => {
@@ -355,5 +378,138 @@ describe("SigningPage — typed_data_review_shows_all_fields (docs/06 §2)", () 
     expect(html).toContain("0x742d35…f44e");
     expect(html).toContain("3600s");
     expect(html).toContain("Xem");
+  });
+});
+
+/* =====================================================================
+ * H-02: handleSign KHÔNG được gọi signTypedData khi hashMatch === false
+ * ===================================================================== */
+
+describe("SigningPage — H-02 handleSign enforcement", () => {
+  beforeEach(() => {
+    (mockWalletClient as { signTypedData: ReturnType<typeof vi.fn> }).signTypedData = vi.fn();
+    mockFetch.mockReset();
+    mockFetch.mockImplementation((url) => {
+      if (String(url).includes("/v1/auth/session")) {
+        return Promise.resolve({ ok: true, json: async () => ({ role: "SIGNER" }) });
+      }
+      if (String(url).includes("/v1/proposals/inbox")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            proposals: [
+              {
+                id: "1",
+                pType: 0,
+                amount: "100000000",
+                payout: MOCK_ADDRESS,
+                tier: 1,
+                eta: "3600",
+                status: 1,
+                flagged: false,
+                validApprovals: "0",
+                evidenceRoot: "0x" + "00".repeat(32),
+                signerSetVersion: "1",
+                payloadHash: "0x" + "11".repeat(32),
+              },
+            ],
+          }),
+        });
+      }
+      if (String(url).includes("/v1/proposals/draft")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            typedData: {
+              domain: {
+                name: "ReliefVault",
+                version: "1",
+                chainId: 31337,
+                verifyingContract: "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+              },
+              types: {
+                Approve: [
+                  { name: "id", type: "uint64" },
+                  { name: "payloadHash", type: "bytes32" },
+                  { name: "evidenceRoot", type: "bytes32" },
+                  { name: "signerSetVersion", type: "uint32" },
+                  { name: "deadline", type: "uint64" },
+                ],
+              },
+              primaryType: "Approve",
+            },
+            payloadHash: "0x" + "11".repeat(32),
+          }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ proposals: [] }) });
+    });
+    // Chain luôn trả payloadHash KHÁC typed data → hashMatch = false (tamper)
+    (publicClient.readContract as ReturnType<typeof vi.fn>).mockResolvedValue([
+      "0x1",
+      0,
+      MOCK_ADDRESS,
+      BigInt(0),
+      BigInt(0),
+      BigInt(0),
+      1,
+      1,
+      false,
+      "0x" + "22".repeat(32),
+      "0x" + "00".repeat(32),
+      "",
+      1,
+    ]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("không gọi signTypedData khi hashMatch === false (dữ liệu bị giả mạo) — H-02", async () => {
+    const container = await renderPage();
+
+    // Chọn đề xuất → bước review
+    const row = container.querySelector('[role="button"]');
+    expect(row).not.toBeNull();
+    await act(async () => {
+      (row as HTMLElement).click();
+    });
+
+    // Flush toàn bộ chuỗi promise của loadTypedData + recomputeChainPayloadHash
+    await flushAll();
+    await flushAll();
+    await flushAll();
+
+    // Tick toàn bộ checkbox (amount, evidence, payout)
+    const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+    for (const cb of checkboxes) {
+      await act(async () => {
+        (cb as HTMLInputElement).click();
+      });
+    }
+    await act(async () => {});
+    await act(async () => {});
+
+    // Chờ lock timer hết (3s thực) để nút ký hiện ra
+    await new Promise((r) => setTimeout(r, 3500));
+    await act(async () => {});
+
+    // Khi hashMatch === false, nút ký phải bị disable (H-02)
+    const signBtns = Array.from(container.querySelectorAll("button")).filter((b) =>
+      /ký/i.test(b.textContent ?? ""),
+    );
+    expect(signBtns.length).toBeGreaterThan(0);
+    const disabledAttr = signBtns[0]!.getAttribute("disabled");
+    expect(disabledAttr).not.toBeNull();
+
+    // Không gọi signTypedData ngay cả khi cố tình click vào nút disable
+    await act(async () => {
+      (signBtns[0] as HTMLElement).click();
+    });
+    await act(async () => {});
+
+    expect(mockWalletClient.signTypedData).not.toHaveBeenCalled();
   });
 });

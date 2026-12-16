@@ -52,7 +52,7 @@ export default function NewProposalPage() {
   // Fetch role from session (F-05 fix — previously hardcoded "OPERATOR")
   useEffect(() => {
     let mounted = true;
-    fetch(`${API_BASE}/v1/auth/session`)
+    fetch(`${API_BASE}/v1/auth/session`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -127,6 +127,7 @@ export default function NewProposalPage() {
       const draftRes = await fetch(`${API_BASE}/v1/proposals/draft`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           pType: form.pType,
           payload: "0x",
@@ -178,7 +179,7 @@ export default function NewProposalPage() {
 
   return (
     <AdminLayout
-      user={{ address: walletAddress ?? "", role: userRole ?? "OPERATOR" }}
+      user={{ address: walletAddress ?? "", role: userRole ?? null }}
       onLogout={() => {}}
     >
       <nav className="mb-8">

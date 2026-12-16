@@ -1,5 +1,4 @@
 import { useTranslations as useNextIntlTranslations } from "next-intl";
-import { usePathname, useRouter } from "next/navigation";
 
 /** Wrapper typed cho useTranslations (next-intl). */
 export function useTranslations(namespace: string) {

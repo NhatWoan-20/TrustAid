@@ -27,7 +27,7 @@ export async function proposalsRoutes(app: FastifyInstance) {
       const actor = request.user?.address ?? "unknown";
 
       try {
-        const { pType, payload, evidenceRoot, metadataURI, chainId, verifyingContract, deadline } =
+        const { pType, payload, evidenceRoot, metadataURI, chainId, verifyingContract } =
           draftSchema.parse(request.body);
         // payloadHash = keccak256(abi.encode(pType, payload)) trên Solidity
         // Ở backend ta dùng contentHash (keccak256 của canonical JSON) làm sự nearest equivalent;

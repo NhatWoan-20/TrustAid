@@ -92,7 +92,7 @@ export default function SigningPage() {
     setQueueLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/v1/proposals/inbox`);
+      const res = await fetch(`${API_BASE}/v1/proposals/inbox`, { credentials: "include" });
       if (!res.ok) throw new Error(et("network"));
       const data = await res.json();
       const proposals = data.proposals ?? [];
@@ -111,7 +111,7 @@ export default function SigningPage() {
   // Fetch role from session (previously hardcoded "SIGNER" — F-05 fix)
   useEffect(() => {
     let mounted = true;
-    fetch(`${API_BASE}/v1/auth/session`)
+    fetch(`${API_BASE}/v1/auth/session`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -172,7 +172,7 @@ export default function SigningPage() {
             metadataURI: "",
             chainId,
             verifyingContract: CONTRACT_ADDRESS,
-            deadline: BigInt(Math.floor(Date.now() / 1000) + 86400),
+            deadline: BigInt(Math.floor(Date.now() / 1000) + 86400).toString(),
           }),
         });
         if (!res.ok) throw new Error(et("generic"));
@@ -212,7 +212,12 @@ export default function SigningPage() {
         //  payloadHash, evidenceRoot, metadataURI, signerSetVersion]
         const chainHash = (proposal as unknown as readonly unknown[])[9] as string;
         const typedHash = typedData?.message.payloadHash ?? "";
-        setHashMatch(chainHash.toLowerCase() === typedHash.toLowerCase());
+
+        // I-01: cross-check domain (verifyingContract + chainId) vs CONTRACT_ADDRESS / chainId.
+        const domainOk =
+          typedData?.domain.verifyingContract?.toLowerCase() === CONTRACT_ADDRESS.toLowerCase() &&
+          typedData?.domain.chainId === chainId;
+        setHashMatch(domainOk && chainHash.toLowerCase() === typedHash.toLowerCase());
       } catch {
         setHashMatch(null);
       }
@@ -228,6 +233,12 @@ export default function SigningPage() {
 
   const handleSign = async () => {
     if (!walletClient || !selected || !typedData) return;
+    // H-02: không ký nếu hash chưa khớp hoặc checklist chưa đầy đủ.
+    const allChecked = checklist.amount && checklist.evidence && checklist.payout;
+    if (hashMatch !== true || !allChecked) {
+      setError(et("generic"));
+      return;
+    }
     setSigning(true);
     setError(null);
     try {
@@ -252,7 +263,12 @@ export default function SigningPage() {
         await fetch(`${API_BASE}/v1/signatures`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ proposalId: Number(selected.id), sig: signature, deadline }),
+          credentials: "include",
+          body: JSON.stringify({
+            proposalId: Number(selected.id),
+            sig: signature,
+            deadline: BigInt(Math.floor(Date.now() / 1000) + 86400).toString(),
+          }),
         });
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : et("generic"));
@@ -275,7 +291,7 @@ export default function SigningPage() {
   if (step === "queue") {
     return (
       <AdminLayout
-        user={{ address: walletAddress ?? "", role: userRole ?? "SIGNER" }}
+        user={{ address: walletAddress ?? "", role: userRole ?? null }}
         onLogout={() => {}}
       >
         <nav className="mb-8">
@@ -393,7 +409,7 @@ export default function SigningPage() {
   if (!selected || !typedData) {
     return (
       <AdminLayout
-        user={{ address: walletAddress ?? "", role: userRole ?? "SIGNER" }}
+        user={{ address: walletAddress ?? "", role: userRole ?? null }}
         onLogout={() => {}}
       >
         <ErrorState
@@ -409,7 +425,7 @@ export default function SigningPage() {
 
   return (
     <AdminLayout
-      user={{ address: walletAddress ?? "", role: userRole ?? "SIGNER" }}
+      user={{ address: walletAddress ?? "", role: userRole ?? null }}
       onLogout={() => {}}
     >
       <nav className="mb-8">

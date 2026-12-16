@@ -65,7 +65,7 @@ export function VerifyClient() {
   const [error, setError] = useState<string | null>(null);
 
   // ---- Tab 1: Hash chứng từ ----
-  const [hashFile, setHashFile] = useState<File | null>(null);
+  const [, setHashFile] = useState<File | null>(null);
   const [fileHash, setFileHash] = useState<string | null>(null);
   const [hashProposalId, setHashProposalId] = useState("");
   const [hashProposal, setHashProposal] = useState<Proposal | null>(null);

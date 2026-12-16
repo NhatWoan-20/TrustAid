@@ -19,12 +19,12 @@ export async function evidenceRoutes(app: FastifyInstance) {
       const actor = request.user?.address ?? "unknown";
 
       try {
-        const parts = await (request as any).files();
+        const parts = await (request as unknown as { files: () => Promise<unknown[]> }).files();
         if (!parts || parts.length === 0) {
           return reply.code(400).send({ error: "Không có tệp được tải lên" });
         }
 
-        const part = parts[0];
+        const part = parts[0] as { file: AsyncIterable<Uint8Array>; mimetype: string };
         const docType = (request.body as unknown as { docType?: string })?.docType;
         const createdBy = (request.body as unknown as { createdBy?: string })?.createdBy ?? actor;
 
