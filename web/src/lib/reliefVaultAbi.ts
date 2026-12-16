@@ -123,6 +123,13 @@ export const reliefVaultAbi = [
   },
   {
     inputs: [],
+    name: "verifier",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
     name: "proposalCount",
     outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
@@ -177,6 +184,18 @@ export const reliefVaultAbi = [
       { indexed: false, internalType: "uint256", name: "receiptNonce", type: "uint256" },
     ],
     name: "Donated",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "uint64", name: "id", type: "uint64" },
+      { indexed: false, internalType: "bytes32", name: "receiptHash", type: "bytes32" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      { indexed: false, internalType: "address", name: "payout", type: "address" },
+      { indexed: false, internalType: "uint64", name: "executedAt", type: "uint64" },
+    ],
+    name: "Executed",
     type: "event",
   },
   {

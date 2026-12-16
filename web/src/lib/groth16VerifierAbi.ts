@@ -1,0 +1,15 @@
+/** ABI rút gọn của Groth16Verifier (chỉ hàm verifyProof dùng cho tab xác minh ZK trên /verify). */
+export const groth16VerifierAbi = [
+  {
+    inputs: [
+      { internalType: "uint256[2]", name: "_pA", type: "uint256[2]" },
+      { internalType: "uint256[2][2]", name: "_pB", type: "uint256[2][2]" },
+      { internalType: "uint256[2]", name: "_pC", type: "uint256[2]" },
+      { internalType: "uint256[7]", name: "_pubSignals", type: "uint256[7]" },
+    ],
+    name: "verifyProof",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function",
+  },
+] as const;
