@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { generateNonce, verifySiweSignature } from "./auth.service.js";
-import { createSession } from "../../lib/rbac.js";
+import { createSession, extractSessionToken } from "../../lib/rbac.js";
 
 /** Đomain SIWE. Trùng với domain client dùng khi ký. */
 export const SIWE_DOMAIN = process.env.SIWE_DOMAIN ?? "localhost";
@@ -32,7 +32,7 @@ function clearSessionCookie(reply: FastifyReply): void {
 export async function authRoutes(app: FastifyInstance) {
   // POST /v1/auth/nonce — lấy nonce dùng ký SIWE
   app.post("/v1/auth/nonce", async (request, reply) => {
-    const { address } = nonceSchema.parse(request.body);
+    nonceSchema.parse(request.body);
     const nonce = generateNonce();
     return reply.send({ nonce, domain: SIWE_DOMAIN, chainId: SIWE_CHAIN_ID });
   });
@@ -62,5 +62,19 @@ export async function authRoutes(app: FastifyInstance) {
     }
     clearSessionCookie(reply);
     return reply.send({ ok: true });
+  });
+
+  // GET /v1/auth/session — lấy session hiện tại (dùng cho frontend admin pages)
+  app.get("/v1/auth/session", async (request, reply: FastifyReply) => {
+    const { getSession } = await import("../../lib/rbac.js");
+    const token = extractSessionToken(request);
+    if (!token) {
+      return reply.code(401).send({ error: "Chưa xác thực" });
+    }
+    const session = getSession(token);
+    if (!session) {
+      return reply.code(401).send({ error: "Phiên làm việc đã hết hạn hoặc không hợp lệ" });
+    }
+    return reply.send({ address: session.address, role: session.role });
   });
 }
