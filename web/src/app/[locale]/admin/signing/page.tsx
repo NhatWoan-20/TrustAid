@@ -104,6 +104,8 @@ export default function SigningPage() {
     } finally {
       setQueueLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -112,7 +114,6 @@ export default function SigningPage() {
 
   // Select a proposal to review
   // `loadTypedData`/`startLockTimer` are stable per render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleSelect = useCallback((item: ProposalQueueItem) => {
     setSelected(item);
     setStep("review");
@@ -125,6 +126,7 @@ export default function SigningPage() {
     setError(null);
     startLockTimer();
     loadTypedData(item);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function startLockTimer() {
@@ -144,7 +146,6 @@ export default function SigningPage() {
 
   // Load typed data from backend draft endpoint, then recompute payloadHash from chain
   // `recomputeChainPayloadHash` depends on `typedData` (set here); adding it creates a circular dep.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const loadTypedData = useCallback(
     async (item: ProposalQueueItem) => {
       try {
@@ -180,12 +181,12 @@ export default function SigningPage() {
         setError(et("generic"));
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [chainId, et],
   );
 
   // Recompute payloadHash from chain (proposals(id) → payloadHash) to detect tampering
   // `publicClientFromWagmi ?? publicClient` extracted inline intentionally.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const recomputeChainPayloadHash = useCallback(
     async (item: ProposalQueueItem) => {
       try {
@@ -206,6 +207,7 @@ export default function SigningPage() {
         setHashMatch(null);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [publicClientFromWagmi ?? publicClient, typedData],
   );
 
