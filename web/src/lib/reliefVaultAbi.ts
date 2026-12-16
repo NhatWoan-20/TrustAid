@@ -66,6 +66,40 @@ export const reliefVaultAbi = [
     type: "function",
   },
   {
+    inputs: [{ internalType: "uint32", name: "", type: "uint32" }],
+    name: "campaignBalance",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint32", name: "", type: "uint32" }],
+    name: "campaignSpent",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint32", name: "", type: "uint32" },
+      { internalType: "uint8", name: "", type: "uint8" },
+    ],
+    name: "categoryCap",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint32", name: "", type: "uint32" },
+      { internalType: "uint8", name: "", type: "uint8" },
+    ],
+    name: "categorySpent",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
     inputs: [],
     name: "eip712Domain",
     outputs: [

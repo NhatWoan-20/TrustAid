@@ -177,7 +177,9 @@
     "active": "Active",
     "inactive": "Inactive",
     "region": "Region",
-    "metadata": "Metadata"
+    "metadata": "Metadata",
+    "summary": "Summary",
+    "token": "Token"
   },
   "verify": {
     "title": "Verify",

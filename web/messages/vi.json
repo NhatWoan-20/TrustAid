@@ -177,7 +177,9 @@
     "active": "Hoạt động",
     "inactive": "Không hoạt động",
     "region": "Khu vực",
-    "metadata": "Siêu dữ liệu"
+    "metadata": "Siêu dữ liệu",
+    "summary": "Tóm tắt",
+    "token": "Token"
   },
   "verify": {
     "title": "Xác minh",
