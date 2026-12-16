@@ -8,7 +8,7 @@
 | 1     | Smart contracts lõi (Vault, Registry, MockVND, tier/timelock/limits, EIP-712) | 1.5 tuần  | [x]        |
 | 2     | Circuit + trusted setup (demo) + verifier + tích hợp contract                 | 1 tuần    | [x]        |
 | 3     | Backend: indexer, API public, evidence, beneficiaries, prover, audit-log      | 1.5 tuần  | [x]        |
-| 4     | Frontend công khai: dashboard, proposals, verify, donate                      | 1 tuần    | [ ]        |
+| 4     | Frontend công khai: dashboard, proposals, verify, donate                      | 1 tuần    | [x]        |
 | 5     | Admin console: soạn proposal, ký EIP-712, guardian/auditor                    | 1 tuần    | [x]        |
 | 6     | Threat model thực nghiệm: Attack Lab, anomaly engine, hardening, IR           | 1 tuần    | [ ]        |
 | 7     | Hoàn thiện docs, demo, báo cáo, e2e, slides                                   | 0.5 tuần  | [ ]        |

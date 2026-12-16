@@ -172,6 +172,18 @@ export const reliefVaultAbi = [
   },
   {
     inputs: [
+      { internalType: "uint64", name: "pType", type: "uint64" },
+      { internalType: "bytes", name: "payload", type: "bytes" },
+      { internalType: "bytes32", name: "evidenceRoot", type: "bytes32" },
+      { internalType: "string", name: "metadataURI", type: "string" },
+    ],
+    name: "createProposal",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
       { internalType: "uint32", name: "campaignId", type: "uint32" },
       { internalType: "uint256", name: "amount", type: "uint256" },
       { internalType: "bytes32", name: "donorCommitment", type: "bytes32" },
@@ -208,6 +220,23 @@ export const reliefVaultAbi = [
   {
     inputs: [{ internalType: "uint64", name: "id", type: "uint64" }],
     name: "revokeApproval",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint64", name: "id", type: "uint64" }],
+    name: "veto",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint64", name: "id", type: "uint64" },
+      { internalType: "bytes32", name: "reasonHash", type: "bytes32" },
+    ],
+    name: "flag",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
