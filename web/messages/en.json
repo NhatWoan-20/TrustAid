@@ -154,7 +154,14 @@
     "approveDesc": "Approve this proposal. Requires quorum before queuing for execution.",
     "revokeDesc": "Revoke your approval for this proposal.",
     "vetoDesc": "Veto this proposal during the challenge window. Funds will not be disbursed.",
-    "flagDesc": "Flag this proposal for auditor review."
+    "flagDesc": "Flag this proposal for auditor review.",
+    "listTitle": "Proposal list",
+    "listSubtitle": "All disbursement and governance proposals",
+    "filterAll": "All statuses",
+    "searchPlaceholder": "Search by proposal ID or proposer address",
+    "noProposals": "No matching proposals.",
+    "viewDetail": "View details",
+    "id": "ID"
   },
   "campaign": {
     "title": "Relief campaign",

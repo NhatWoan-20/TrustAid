@@ -154,7 +154,14 @@
     "approveDesc": "Phê duyệt đề xuất này. Cần đủ ngưỡng quorum mới được đưa vào hàng đợi thực thi.",
     "revokeDesc": "Hủy bỏ lượt phê duyệt của bạn cho đề xuất này.",
     "vetoDesc": "Phủ quyết đề xuất này trong cửa sổ phản đối. Tiền sẽ không được giải ngân.",
-    "flagDesc": "Gắn cờ nghi vấn để kiểm toán viên xem xét lại."
+    "flagDesc": "Gắn cờ nghi vấn để kiểm toán viên xem xét lại.",
+    "listTitle": "Danh sách đề xuất",
+    "listSubtitle": "Tất cả đề xuất chi và quản trị quỹ",
+    "filterAll": "Tất cả trạng thái",
+    "searchPlaceholder": "Tìm theo mã đề xuất hoặc địa chỉ người lập",
+    "noProposals": "Chưa có đề xuất nào phù hợp.",
+    "viewDetail": "Xem chi tiết",
+    "id": "Mã"
   },
   "campaign": {
     "title": "Chiến dịch cứu trợ",
