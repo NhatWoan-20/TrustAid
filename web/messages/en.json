@@ -63,6 +63,7 @@
     "title": "Relief Fund Transparency",
     "subtitle": "Public ledger for disaster relief donations",
     "totalDonated": "Total donated",
+    "totalProposals": "Total proposals",
     "totalDisbursed": "Total disbursed",
     "vaultBalance": "Vault balance",
     "proposalsPending": "Pending proposals",
