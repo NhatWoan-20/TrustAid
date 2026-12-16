@@ -150,6 +150,13 @@ export const reliefVaultAbi = [
     type: "function",
   },
   {
+    inputs: [],
+    name: "dailyLimit",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
     inputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     name: "approvals",
     outputs: [{ internalType: "bool", name: "", type: "bool" }],
