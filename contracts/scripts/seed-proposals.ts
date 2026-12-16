@@ -1,8 +1,12 @@
 import { ethers } from "ethers";
 
-const RPC = "http://127.0.0.1:8545";
-const VAULT = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9";
-const PRIVATE_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"; // Hardhat account #1
+const RPC = process.env.SEEDER_RPC_URL ?? "http://127.0.0.1:8545";
+const VAULT = process.env.SEEDER_VAULT_ADDRESS ?? "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9";
+const PRIVATE_KEY = process.env.SEEDER_PRIVATE_KEY;
+
+if (!PRIVATE_KEY) {
+  throw new Error("SEEDER_PRIVATE_KEY env var is required (never commit a real key)");
+}
 
 const ABI = [
   "function createProposal(uint8 pType, bytes calldata payload, bytes32 evidenceRoot, string calldata metadataURI) external returns (uint64)",
