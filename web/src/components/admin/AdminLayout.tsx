@@ -26,7 +26,7 @@ export function AdminLayout({ children, user, onLogout }: AdminLayoutProps) {
   const t = useTranslations("admin");
   const ct = useTranslations("common");
   const pathname = usePathname();
-  const { address } = useAccount();
+  useAccount();
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -53,7 +53,7 @@ export function AdminLayout({ children, user, onLogout }: AdminLayoutProps) {
                       : "text-ink-muted hover:text-accent border border-transparent hover:border-rule"
                   }`}
                 >
-                  {t(item.labelKey as any)}
+                  {t(item.labelKey)}
                 </Link>
               );
             })}

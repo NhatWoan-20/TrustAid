@@ -12,7 +12,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { HashChip } from "@/components/ui/HashChip";
 import { AddressChip } from "@/components/ui/AddressChip";
-import { formatAmountVND, formatDateVN, truncateAddress } from "@/lib/i18n";
+import { formatAmountVND, truncateAddress } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
@@ -65,7 +65,6 @@ export default function SigningPage() {
   const t = useTranslations("admin");
   const st = useTranslations("signing");
   const tr = useTranslations("typedDataReview");
-  const ct = useTranslations("common");
   const et = useTranslations("errors");
   const { address: walletAddress } = useAccount();
   const { data: walletClient } = useWalletClient();
@@ -77,19 +76,18 @@ export default function SigningPage() {
   const [queueLoading, setQueueLoading] = useState(false);
   const [selected, setSelected] = useState<ProposalQueueItem | null>(null);
   const [typedData, setTypedData] = useState<TypedDataMessage | null>(null);
-  const [chainPayloadHash, setChainPayloadHash] = useState<string | null>(null);
   const [hashMatch, setHashMatch] = useState<boolean | null>(null);
   const [checklist, setChecklist] = useState({ amount: false, evidence: false, payout: false });
   const [lockSeconds, setLockSeconds] = useState(0);
   const [signing, setSigning] = useState(false);
   const [signed, setSigned] = useState(false);
-  const [relaying, setRelaying] = useState(false);
+  const [relaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const lockTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Load queue of proposals needing signatures
   // `et` (useTranslations) is stable per render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const fetchQueue = useCallback(async () => {
     setQueueLoading(true);
     setError(null);
@@ -104,13 +102,30 @@ export default function SigningPage() {
     } finally {
       setQueueLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     fetchQueue();
   }, [fetchQueue]);
+
+  // Fetch role from session (previously hardcoded "SIGNER" — F-05 fix)
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/v1/auth/session`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (mounted && data?.role) setUserRole(data.role);
+      })
+      .catch(() => {
+        // session không có → để null, AdminLayout sẽ hiển thị role trống
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Select a proposal to review
   // `loadTypedData`/`startLockTimer` are stable per render.
@@ -118,7 +133,6 @@ export default function SigningPage() {
     setSelected(item);
     setStep("review");
     setTypedData(null);
-    setChainPayloadHash(null);
     setHashMatch(null);
     setChecklist({ amount: false, evidence: false, payout: false });
     setLockSeconds(3);
@@ -126,7 +140,6 @@ export default function SigningPage() {
     setError(null);
     startLockTimer();
     loadTypedData(item);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function startLockTimer() {
@@ -173,7 +186,7 @@ export default function SigningPage() {
             payloadHash: data.payloadHash,
             evidenceRoot: item.evidenceRoot,
             signerSetVersion: Number(item.signerSetVersion),
-            deadline: data.typedData.domain.chainId,
+            deadline: Number(BigInt(Math.floor(Date.now() / 1000) + 86400)),
           },
         });
         recomputeChainPayloadHash(item);
@@ -181,7 +194,6 @@ export default function SigningPage() {
         setError(et("generic"));
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [chainId, et],
   );
 
@@ -199,22 +211,17 @@ export default function SigningPage() {
         // proposals tuple: [id, pType, proposer, createdAt, eta, expiresAt, tier, status, flagged,
         //  payloadHash, evidenceRoot, metadataURI, signerSetVersion]
         const chainHash = (proposal as unknown as readonly unknown[])[9] as string;
-        setChainPayloadHash(chainHash);
         const typedHash = typedData?.message.payloadHash ?? "";
         setHashMatch(chainHash.toLowerCase() === typedHash.toLowerCase());
       } catch {
-        setChainPayloadHash(null);
         setHashMatch(null);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [publicClientFromWagmi ?? publicClient, typedData],
   );
 
   const allChecked = checklist.amount && checklist.evidence && checklist.payout;
   const isLocked = lockSeconds > 0;
-  const canSign = !isLocked && allChecked && hashMatch === true && walletClient && selected;
-
   const handleCheckChange = (field: keyof typeof checklist) => {
     setChecklist((prev) => ({ ...prev, [field]: !prev[field] }));
   };
@@ -239,7 +246,7 @@ export default function SigningPage() {
       setSigned(true);
       setSigning(false);
 
-      // Save signature off-chain
+      // Save signature off-chain (thông qua relayer, không bypass EIP-712)
       try {
         const deadline = BigInt(Math.floor(Date.now() / 1000) + 86400);
         await fetch(`${API_BASE}/v1/signatures`, {
@@ -247,58 +254,9 @@ export default function SigningPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ proposalId: Number(selected.id), sig: signature, deadline }),
         });
-      } catch {
-        // Signature saved locally; relay may still work
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : et("generic"));
       }
-    } catch (err: unknown) {
-      setSigning(false);
-      setError(err instanceof Error ? err.message : et("generic"));
-    }
-  };
-
-  const handleRelay = async () => {
-    if (!selected) return;
-    setRelaying(true);
-    setError(null);
-    try {
-      const res = await fetch(`${API_BASE}/v1/relay/approveBySig`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          proposalId: Number(selected.id),
-          signer: walletAddress,
-          deadline: BigInt(Math.floor(Date.now() / 1000) + 86400),
-          sig: "", // relay expects sig from stored signature
-        }),
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || et("generic"));
-      }
-      setError(null);
-    } catch (err: unknown) {
-      setRelaying(false);
-      setError(err instanceof Error ? err.message : et("generic"));
-    } finally {
-      setRelaying(false);
-    }
-  };
-
-  const handleApproveOnChain = async () => {
-    if (!walletClient || !selected) return;
-    setSigning(true);
-    setError(null);
-    try {
-      const hash = await walletClient.writeContract({
-        address: CONTRACT_ADDRESS as `0x${string}`,
-        abi: reliefVaultAbi,
-        functionName: "approve",
-        args: [BigInt(selected.id)],
-      });
-      setSigned(true);
-      setSigning(false);
-      // eslint-disable-next-line no-console
-      console.log("Approve tx:", hash);
     } catch (err: unknown) {
       setSigning(false);
       setError(err instanceof Error ? err.message : et("generic"));
@@ -316,7 +274,10 @@ export default function SigningPage() {
 
   if (step === "queue") {
     return (
-      <AdminLayout user={{ address: walletAddress ?? "", role: "SIGNER" }} onLogout={() => {}}>
+      <AdminLayout
+        user={{ address: walletAddress ?? "", role: userRole ?? "SIGNER" }}
+        onLogout={() => {}}
+      >
         <nav className="mb-8">
           <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
             <li>
@@ -431,7 +392,10 @@ export default function SigningPage() {
   // REVIEW STEP
   if (!selected || !typedData) {
     return (
-      <AdminLayout user={{ address: walletAddress ?? "", role: "SIGNER" }} onLogout={() => {}}>
+      <AdminLayout
+        user={{ address: walletAddress ?? "", role: userRole ?? "SIGNER" }}
+        onLogout={() => {}}
+      >
         <ErrorState
           title={et("generic")}
           description="Không tải được dữ liệu đề xuất."
@@ -444,7 +408,10 @@ export default function SigningPage() {
   const isSetChange = selected.pType !== 0;
 
   return (
-    <AdminLayout user={{ address: walletAddress ?? "", role: "SIGNER" }} onLogout={() => {}}>
+    <AdminLayout
+      user={{ address: walletAddress ?? "", role: userRole ?? "SIGNER" }}
+      onLogout={() => {}}
+    >
       <nav className="mb-8">
         <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
           <li>
@@ -706,14 +673,9 @@ export default function SigningPage() {
               {st("signed")}
             </Button>
           ) : (
-            <>
-              <Button onClick={handleSign} className="w-full">
-                {st("signButton")}
-              </Button>
-              <Button variant="outline" onClick={handleApproveOnChain} className="w-full mt-2">
-                {st("approveOnChain")}
-              </Button>
-            </>
+            <Button onClick={handleSign} className="w-full">
+              {st("signButton")}
+            </Button>
           )}
 
           {relaying && (

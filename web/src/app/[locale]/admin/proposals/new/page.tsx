@@ -1,15 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useAccount, useWalletClient } from "wagmi";
-import { publicClient } from "@/lib/viem";
 import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { formatAmountVND, truncateAddress } from "@/lib/i18n";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
@@ -49,6 +47,24 @@ export default function NewProposalPage() {
   const [error, setError] = useState<string | null>(null);
   const [proposalId, setProposalId] = useState<string | null>(null);
   const [payloadHash, setPayloadHash] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  // Fetch role from session (F-05 fix — previously hardcoded "OPERATOR")
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/v1/auth/session`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (mounted && data?.role) setUserRole(data.role);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const PTYPE_LABELS: Record<number, string> = {
     0: pw("typeDisburse"),
@@ -126,7 +142,7 @@ export default function NewProposalPage() {
       setPayloadHash(draft.payloadHash);
 
       // 2. Gửi createProposal trên-chain
-      const hash = await walletClient.writeContract({
+      await walletClient.writeContract({
         address: CONTRACT_ADDRESS as `0x${string}`,
         abi: reliefVaultAbi,
         functionName: "createProposal",
@@ -161,7 +177,10 @@ export default function NewProposalPage() {
   })();
 
   return (
-    <AdminLayout user={{ address: walletAddress ?? "", role: "OPERATOR" }} onLogout={() => {}}>
+    <AdminLayout
+      user={{ address: walletAddress ?? "", role: userRole ?? "OPERATOR" }}
+      onLogout={() => {}}
+    >
       <nav className="mb-8">
         <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
           <li>

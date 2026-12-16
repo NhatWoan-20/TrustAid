@@ -1,15 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAccount } from "wagmi";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { HashChip } from "@/components/ui/HashChip";
-import { formatAmountVND } from "@/lib/i18n";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
 
@@ -37,13 +34,14 @@ export default function BeneficiariesPage() {
   const et = useTranslations("errors");
   const { address: walletAddress } = useAccount();
 
-  const [csvText, setCsvText] = useState("");
+  const [, setCsvText] = useState("");
   const [preview, setPreview] = useState<MaskedRow[] | null>(null);
   const [rows, setRows] = useState<BeneficiaryRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [registryRoot, setRegistryRoot] = useState<string | null>(null);
   const [leafCount, setLeafCount] = useState<number | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   // Mask PII: CCCD 079****123, SĐT 079****123
   function maskId(value: string): string {
@@ -53,6 +51,13 @@ export default function BeneficiariesPage() {
   function maskName(value: string): string {
     if (value.length <= 2) return value;
     return value.slice(0, 1) + "*".repeat(value.length - 2) + value.slice(-1);
+  }
+
+  /** Sinh KEK 32 byte ngẫu nhiên (Web Crypto API, chạy trong trình duyệt). */
+  function generateKek(): string {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return btoa(String.fromCharCode(...bytes));
   }
 
   const parseCsv = useCallback((text: string): BeneficiaryRow[] => {
@@ -106,6 +111,23 @@ export default function BeneficiariesPage() {
     reader.readAsText(file);
   };
 
+  // Fetch role from session (F-05 fix — previously hardcoded "OPERATOR")
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/v1/auth/session`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (mounted && data?.role) setUserRole(data.role);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const handleImport = async () => {
     if (!rows.length) {
       setError(b("error", { message: "Không có dữ liệu CSV" }));
@@ -119,7 +141,7 @@ export default function BeneficiariesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rows,
-          kek: "", // KEK sẽ được backend cung cấp / từ env
+          kek: generateKek(), // 32-byte KEK (random, ≥128 bit salt)
           registryVersion: Date.now(),
         }),
       });
@@ -169,7 +191,10 @@ export default function BeneficiariesPage() {
   };
 
   return (
-    <AdminLayout user={{ address: walletAddress ?? "", role: "OPERATOR" }} onLogout={() => {}}>
+    <AdminLayout
+      user={{ address: walletAddress ?? "", role: userRole ?? "OPERATOR" }}
+      onLogout={() => {}}
+    >
       <nav className="mb-8">
         <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
           <li>

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { HashChip } from "@/components/ui/HashChip";
 import { formatDateVN } from "@/lib/i18n";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
@@ -32,9 +31,9 @@ export default function AuditPage() {
   const [logs, setLogs] = useState<AuditLog[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   // `et` (useTranslations) is stable per render; adding it to deps changes nothing behaviorally.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const fetchLogs = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -48,15 +47,34 @@ export default function AuditPage() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     fetchLogs();
   }, [fetchLogs]);
 
+  // Fetch role from session (F-05 fix — previously hardcoded "AUDITOR")
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/v1/auth/session`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (mounted && data?.role) setUserRole(data.role);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   return (
-    <AdminLayout user={{ address: walletAddress ?? "", role: "AUDITOR" }} onLogout={() => {}}>
+    <AdminLayout
+      user={{ address: walletAddress ?? "", role: userRole ?? "AUDITOR" }}
+      onLogout={() => {}}
+    >
       <nav className="mb-8">
         <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
           <li>

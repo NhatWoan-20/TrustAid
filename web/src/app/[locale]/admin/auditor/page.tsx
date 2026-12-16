@@ -45,6 +45,7 @@ export default function AuditorPage() {
   const [revealingId, setRevealingId] = useState<string | null>(null);
   const [reasonHash, setReasonHash] = useState("");
   const [newEta, setNewEta] = useState("");
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
@@ -54,7 +55,7 @@ export default function AuditorPage() {
       if (!res.ok) throw new Error(et("network"));
       const data = await res.json();
       setItems(
-        (data.proposals ?? []).map((x: any) => ({
+        (data.proposals ?? ([] as Record<string, unknown>[])).map((x: Record<string, unknown>) => ({
           id: String(x.id),
           pType: Number(x.pType),
           status: Number(x.status),
@@ -77,6 +78,23 @@ export default function AuditorPage() {
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
+
+  // Fetch role from session (F-05 fix — previously hardcoded "AUDITOR")
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/v1/auth/session`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (mounted && data?.role) setUserRole(data.role);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleFlag = async (id: string) => {
     if (!walletClient) {
@@ -115,7 +133,12 @@ export default function AuditorPage() {
         reasonHash,
       };
       if (newEta) {
-        body.newEta = Number(newEta);
+        const etaNum = Number(newEta);
+        if (!Number.isFinite(etaNum) || etaNum < 0 || etaNum > 365 * 24 * 60 * 60) {
+          setError(a("error", { message: "ETA mới phải là số giây từ 0 đến 1 năm." }));
+          return;
+        }
+        body.newEta = etaNum;
       }
       const res = await fetch(`${API_BASE}/v1/auditor/reveal`, {
         method: "POST",
@@ -134,7 +157,10 @@ export default function AuditorPage() {
   };
 
   return (
-    <AdminLayout user={{ address: walletAddress ?? "", role: "AUDITOR" }} onLogout={() => {}}>
+    <AdminLayout
+      user={{ address: walletAddress ?? "", role: userRole ?? "AUDITOR" }}
+      onLogout={() => {}}
+    >
       <nav className="mb-8">
         <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
           <li>

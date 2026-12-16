@@ -7,7 +7,6 @@ import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { AddressChip } from "@/components/ui/AddressChip";
 import { formatAmountVND } from "@/lib/i18n";
@@ -40,8 +39,9 @@ export default function GuardianPage() {
 
   const [items, setItems] = useState<ProposalItem[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
@@ -51,7 +51,7 @@ export default function GuardianPage() {
       if (!res.ok) throw new Error(et("network"));
       const data = await res.json();
       setItems(
-        (data.proposals ?? []).map((x: any) => ({
+        (data.proposals ?? ([] as Record<string, unknown>[])).map((x: Record<string, unknown>) => ({
           id: String(x.id),
           pType: Number(x.pType),
           status: Number(x.status),
@@ -74,6 +74,23 @@ export default function GuardianPage() {
     fetchItems();
   }, [fetchItems]);
 
+  // Fetch role from session (F-05 fix — previously hardcoded "GUARDIAN")
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/v1/auth/session`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (mounted && data?.role) setUserRole(data.role);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const quorumMet = (item: ProposalItem) => Number(item.validApprovals) >= 3;
 
   const handleVeto = async (id: string) => {
@@ -85,7 +102,7 @@ export default function GuardianPage() {
     setSelectedId(id);
     setError(null);
     try {
-      const hash = await walletClient.writeContract({
+      await walletClient.writeContract({
         address: CONTRACT_ADDRESS as `0x${string}`,
         abi: reliefVaultAbi,
         functionName: "veto",
@@ -101,7 +118,10 @@ export default function GuardianPage() {
   };
 
   return (
-    <AdminLayout user={{ address: walletAddress ?? "", role: "GUARDIAN" }} onLogout={() => {}}>
+    <AdminLayout
+      user={{ address: walletAddress ?? "", role: userRole ?? "GUARDIAN" }}
+      onLogout={() => {}}
+    >
       <nav className="mb-8">
         <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
           <li>
