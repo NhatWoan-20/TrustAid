@@ -103,7 +103,9 @@ vi.mock("@/lib/reliefVaultAbi", () => ({
 }));
 
 vi.mock("@/components/ui/Button", () => ({
-  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+  Button: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 
 vi.mock("@/components/ui/AddressChip", () => ({
@@ -124,7 +126,7 @@ vi.mock("@/components/ui/EmptyState", () => ({
   }: {
     title?: string;
     description?: string;
-    children?: any;
+    children?: React.ReactNode;
   }) => (
     <div data-testid="empty-state">
       {title && <h2 data-testid="empty-state-title">{title}</h2>}
@@ -135,21 +137,30 @@ vi.mock("@/components/ui/EmptyState", () => ({
 }));
 
 vi.mock("@/components/ui/ErrorState", () => ({
-  ErrorState: ({ children }: { children: any }) => <div data-testid="error-state">{children}</div>,
+  ErrorState: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="error-state">{children}</div>
+  ),
 }));
 
 vi.mock("@/components/ui/Skeleton", () => ({
-  Skeleton: ({ children }: { children: any }) => <div data-testid="skeleton">{children}</div>,
+  Skeleton: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="skeleton">{children}</div>
+  ),
 }));
 
 vi.mock("@/components/admin/AdminLayout", () => ({
-  AdminLayout: ({ children }: { children: any }) => (
+  AdminLayout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="admin-layout">{children}</div>
   ),
 }));
 
-// Mock fetch globally
-const mockFetch = vi.fn();
+// Mock fetch globally — default impl for both auth/session and other endpoints
+const mockFetch = vi.fn((url) => {
+  if (String(url).includes("/v1/auth/session")) {
+    return Promise.resolve({ ok: true, json: async () => ({ role: "SIGNER" }) });
+  }
+  return Promise.resolve({ ok: true, json: async () => ({ proposals: [] }) });
+});
 global.fetch = mockFetch;
 
 /* =====================================================================
@@ -198,7 +209,13 @@ function deriveCanSign({
 describe("SigningPage — payloadHash tamper block (docs/06 §2 #4)", () => {
   beforeEach(() => {
     mockFetch.mockReset();
-    vi.clearAllMocks();
+    // Default mock: auth/session → { role: "SIGNER" }, other endpoints → empty proposals
+    mockFetch.mockImplementation((url) => {
+      if (String(url).includes("/v1/auth/session")) {
+        return Promise.resolve({ ok: true, json: async () => ({ role: "SIGNER" }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ proposals: [] }) });
+    });
   });
 
   afterEach(() => {
@@ -285,7 +302,6 @@ describe("SigningPage — payloadHash tamper block (docs/06 §2 #4)", () => {
 
 describe("SigningPage — typed_data_review_shows_all_fields (docs/06 §2)", () => {
   beforeEach(() => {
-    mockFetch.mockReset();
     vi.clearAllMocks();
   });
 
