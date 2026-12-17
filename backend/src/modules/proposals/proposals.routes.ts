@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../../lib/rbac.js";
+import { checkRateLimit } from "../../lib/rate-limit.js";
 import { contentHash } from "@relief/shared";
 import { recordAuditLog } from "../audit/audit.service.js";
 import { prisma } from "../../lib/prisma.js";
@@ -25,6 +26,12 @@ export async function proposalsRoutes(app: FastifyInstance) {
     { preHandler: [requireAuth(), requireRole("OPERATOR")] },
     async (request: AuthenticatedRequest, reply: FastifyReply) => {
       const actor = request.user?.address ?? "unknown";
+      // Rate-limit riêng cho route soạn proposal (gây tải DB + on-chain)
+      if (!checkRateLimit(`proposals:draft:${actor}`, 10, 60 * 1000)) {
+        return reply
+          .code(429)
+          .send({ error: "Quá nhiều yêu cầu soạn đề xuất, vui lòng chờ và thử lại" });
+      }
 
       try {
         const { pType, payload, evidenceRoot, metadataURI, chainId, verifyingContract } =
