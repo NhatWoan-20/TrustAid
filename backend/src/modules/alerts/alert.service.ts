@@ -20,6 +20,16 @@ export interface AlertRecord {
   ackBy: string | null;
 }
 
+/*───────────────────────────── public-safe view ─────────────────────────────*/
+
+/** Các trường an toàn để hiển thị công khai (không auth): bỏ detailJson, proposalId, ackBy. */
+export interface PublicAlert {
+  id: string;
+  rule: string;
+  severity: string;
+  ts: Date;
+}
+
 /*───────────────────────── context cho đánh giá 규칙 ─────────────────────────*/
 
 export interface ProposalSnapshot {
@@ -135,22 +145,6 @@ export async function storeAlert(
   return mapAlert(created);
 }
 
-export async function ackAlert(
-  id: string,
-  ackBy: string,
-  prismaClient: PrismaClient = defaultPrisma,
-): Promise<AlertRecord | null> {
-  try {
-    const updated = await prismaClient.alert.update({
-      where: { id },
-      data: { ackBy },
-    });
-    return mapAlert(updated);
-  } catch {
-    return null;
-  }
-}
-
 export async function listAlerts(
   prismaClient: PrismaClient = defaultPrisma,
 ): Promise<AlertRecord[]> {
@@ -166,6 +160,39 @@ export async function getPublicAlerts(
     take: 50,
   });
   return rows.map(mapAlert);
+}
+
+/** Lấy danh sách alert công khai: chỉ các trường an toàn, có phân trang (take/skip). */
+export async function listPublicAlerts(
+  prismaClient: PrismaClient = defaultPrisma,
+  { take = 50, skip = 0 }: { take?: number; skip?: number } = {},
+): Promise<PublicAlert[]> {
+  const rows = await prismaClient.alert.findMany({
+    orderBy: { ts: "desc" },
+    take,
+    skip,
+    select: { id: true, rule: true, severity: true, ts: true },
+  });
+  return rows.map((row) => ({ id: row.id, rule: row.rule, severity: row.severity, ts: row.ts }));
+}
+
+/** Xác nhận đã xử lý alert (ack). Trả null nếu không tìm thấy hoặc đã được ack bởi người khác —
+ *  trả về generic để không rò rỉ sự tồn tại của ID (phòng ID enumeration). */
+export async function ackAlert(
+  id: string,
+  ackBy: string,
+  prismaClient: PrismaClient = defaultPrisma,
+): Promise<AlertRecord | null> {
+  const existing = await prismaClient.alert.findUnique({ where: { id } });
+  if (!existing) return null;
+  if (existing.ackBy && existing.ackBy !== ackBy) return null;
+  if (existing.ackBy === ackBy) return null; // đã ack bởi cùng người: không xử lý lại
+
+  const updated = await prismaClient.alert.update({
+    where: { id },
+    data: { ackBy },
+  });
+  return mapAlert(updated);
 }
 
 function mapAlert(row: {

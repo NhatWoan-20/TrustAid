@@ -30,6 +30,11 @@ const mockPrisma = vi.hoisted(() => {
         alertRows.set(id, row);
         return row;
       }),
+      findUnique: vi.fn(async (args: any) => {
+        const row = alertRows.get(args.where.id);
+        if (!row) return null;
+        return row;
+      }),
       update: vi.fn(async (args: any) => {
         const row = alertRows.get(args.where.id);
         if (!row) throw new Error("Record not found");
@@ -82,8 +87,14 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
     clearRateLimit("alerts:evaluate:0xSigner1234567890123456789012345678901234567890");
     clearRateLimit("alerts:evaluate:unknown");
     vi.restoreAllMocks();
+    // Giữ now-deterministic: routes/service lấy now từ server (new Date()),
+    // nên fake timer về baseTime để các test dùng createdAt=baseTime vẫn chính xác.
+    vi.useFakeTimers({ now: baseTime.getTime(), toFake: ["Date"] });
   });
-  afterEach(() => app.close());
+  afterEach(() => {
+    vi.useRealTimers();
+    app.close();
+  });
 
   /*──────────────────────────── R1 burst ────────────────────────────*/
 
@@ -408,6 +419,118 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
     const body = res.json() as { alerts: unknown[]; count: number };
     expect(Array.isArray(body.alerts)).toBe(true);
     expect(typeof body.count).toBe("number");
+  });
+
+  /*──────────────────────────── Security findings ────────────────────────────*/
+
+  // F1: Public endpoint không rò rỉ trường nhạy cảm (detailJson / proposalId / ackBy).
+  it("GET /v1/alerts/public only exposes public-safe fields", async () => {
+    await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: {
+        proposals: [
+          {
+            id: 1,
+            type: "SET_THRESHOLD",
+            amount: "0",
+            payout: "0x0",
+            createdAt: baseTime.toISOString(),
+            tier: 1,
+          },
+        ],
+        now: baseTime.toISOString(),
+      },
+    });
+
+    const res = await app.inject({ method: "GET", url: "/v1/alerts/public" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { alerts: unknown[]; count: number };
+    const safeKeys = new Set(["id", "rule", "severity", "ts"]);
+    for (const a of body.alerts) {
+      for (const k of Object.keys(a as Record<string, unknown>)) {
+        expect(safeKeys.has(k)).toBe(true);
+      }
+    }
+    // Không được chứa detailJson / proposalId / ackBy.
+    expect(JSON.stringify(body.alerts)).not.toContain("detailJson");
+    expect(JSON.stringify(body.alerts)).not.toContain("proposalId");
+    expect(JSON.stringify(body.alerts)).not.toContain("ackBy");
+  });
+
+  // F2: ack bởi người khác trên alert đã được ack → generic 400 (IDOR / ID enumeration).
+  it("POST /v1/alerts/:id/ack rejects conflicting actor with generic error", async () => {
+    await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: {
+        proposals: [
+          {
+            id: 1,
+            type: "SET_THRESHOLD",
+            amount: "0",
+            payout: "0x0",
+            createdAt: baseTime.toISOString(),
+            tier: 1,
+          },
+        ],
+        now: baseTime.toISOString(),
+      },
+    });
+
+    const listRes = await app.inject({
+      method: "GET",
+      url: "/v1/alerts",
+      headers: header(SIGNER_SESSION),
+    });
+    const listBody = listRes.json() as { alerts: Array<{ id: string }> };
+    const id = listBody.alerts[0].id;
+
+    // SIGNER ack thành công trước.
+    const first = await app.inject({
+      method: "POST",
+      url: `/v1/alerts/${id}/ack`,
+      headers: header(SIGNER_SESSION),
+    });
+    expect(first.statusCode).toBe(200);
+
+    // GUARDIAN ack cùng id → generic 400, không phân biệt 404/403.
+    const second = await app.inject({
+      method: "POST",
+      url: `/v1/alerts/${id}/ack`,
+      headers: header(GUARDIAN_SESSION),
+    });
+    expect(second.statusCode).toBe(400);
+    const secondBody = second.json() as { error: string };
+    expect(secondBody.error).toBe("Không thể xác nhận cảnh báo");
+  });
+
+  // F3: now do client cung cấp bị bỏ qua; hệ thống dùng now từ server.
+  it("POST /v1/alerts/evaluate ignores client-supplied now (server time only)", async () => {
+    const farFuture = new Date(baseTime.getTime() + 5 * 60 * 60 * 1000).toISOString(); // +5 giờ
+
+    const proposals = Array.from({ length: 6 }, (_, i) => ({
+      id: i + 1,
+      type: "PAYOUT",
+      amount: "100000000",
+      payout: `0x${String(i + 1).padStart(40, "0")}`,
+      createdAt: baseTime.toISOString(),
+      tier: 1,
+    }));
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: farFuture }, // bị bỏ qua
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    // Nếu now thực = baseTime (server) → diff 0 → 6 propos trong 1 giờ → R1 fire.
+    // Nếu now = farFuture (client) → diff 5 giờ → ngoài cửa sổ → R1 không fire.
+    expect(body.created.some((c) => c.rule === "R1" && c.severity === "Med")).toBe(true);
   });
 
   it("rejects invalid body on evaluate", async () => {

@@ -1,11 +1,11 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../../lib/rbac.js";
 import { checkRateLimit } from "../../lib/rate-limit.js";
 import {
   ackAlert,
   listAlerts,
-  getPublicAlerts,
+  listPublicAlerts,
   storeAlertAndNotify,
   evaluateAllRules,
   type EvalContext,
@@ -47,10 +47,16 @@ export async function alertRoutes(app: FastifyInstance) {
     },
   );
 
-  /* GET /v1/alerts/public — cảnh báo công khai (không auth, rate-limit chung 60/phút/IP) */
-  app.get("/v1/alerts/public", async (_request, reply: FastifyReply) => {
+  /* GET /v1/alerts/public — cảnh báo công khai (không auth, rate-limit chung 60/phút/IP)
+   * Chỉ trả các trường an toàn (không detailJson/proposalId/ackBy), phân trang qua ?take&?skip. */
+  const publicQuerySchema = z.object({
+    take: z.coerce.number().int().min(1).max(100).default(50),
+    skip: z.coerce.number().int().nonnegative().default(0),
+  });
+  app.get("/v1/alerts/public", async (request, reply: FastifyReply) => {
     try {
-      const alerts = await getPublicAlerts(prisma);
+      const { take, skip } = publicQuerySchema.parse(request.query);
+      const alerts = await listPublicAlerts(prisma, { take, skip });
       return reply.send({ alerts, count: alerts.length });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Lỗi lấy cảnh báo công khai";
@@ -70,7 +76,9 @@ export async function alertRoutes(app: FastifyInstance) {
       try {
         const record = await ackAlert(id, actor, prisma);
         if (!record) {
-          return reply.code(404).send({ error: "Không tìm thấy cảnh báo" });
+          // Generic: không phân biệt "không tìm thấy" vs "đã ack bởi người khác" vs "không có quyền"
+          // để tránh rò rỉ ID enumeration.
+          return reply.code(400).send({ error: "Không thể xác nhận cảnh báo" });
         }
         return reply.send({ ok: true, id, ackBy: actor, ackedAt: record.ts });
       } catch (err: unknown) {
@@ -113,7 +121,6 @@ export async function alertRoutes(app: FastifyInstance) {
         chainMismatch: z.boolean().optional(),
         nullifierConflicts: z.number().int().nonnegative().optional(),
         proofRejectRepeat: z.number().int().nonnegative().optional(),
-        now: z.string().datetime().optional(),
       });
 
       const actor = request.user?.address ?? "unknown";
@@ -131,7 +138,9 @@ export async function alertRoutes(app: FastifyInstance) {
       }
 
       const b = parsed.data;
-      const now = b.now ? new Date(b.now) : new Date();
+      // now luôn lấy từ server: không chấp nhận giá trị do client cung cấp
+      // (phòng thao lập thời gian để bypass cửa sổ R1/R2).
+      const now = new Date();
 
       const ctx: EvalContext = {
         proposals: (b.proposals ?? []).map((p) => ({
