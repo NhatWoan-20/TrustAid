@@ -26,3 +26,15 @@ circuits/zkey/*_0000.zkey
 # UI review screenshots (binary artifacts, không commit vào repo)
 web/screenshots/
 web/test/screenshots/
+verify-*.png
+lab-*.png
+
+# Superpowers agent artifacts (plan/spec/SDD sinh tự động, không phải source)
+docs/superpowers/
+contracts/.superpowers/
+
+# Phase reports (tài liệu nội bộ, không phải source code)
+reports/
+
+# Deployment artifacts của local chain (không commit lên GitHub)
+contracts/deployments/
