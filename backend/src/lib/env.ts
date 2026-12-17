@@ -17,6 +17,8 @@ const envSchema = z.object({
   /** Tối thiểu 32 ký tự để không dùng được giá trị mặc định kiểu "change-me". */
   JWT_SECRET: z.string().min(32),
   SIWE_DOMAIN: nonEmpty,
+  /** Danh sách origin frontend được phép gọi API, cách nhau bằng dấu phẩy. Dev mặc định http://localhost:3000. */
+  ALLOWED_ORIGINS: z.string().default("http://localhost:3000"),
   /** 32 byte, base64. Dev dùng KEK local; prod dùng KMS/HSM (docs/03). */
   KEK_BASE64: z.string().refine((value) => Buffer.from(value, "base64").length === 32, {
     error: "KEK_BASE64 phải là 32 byte mã hoá base64",
@@ -34,6 +36,13 @@ const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Chuyển ALLOWED_ORIGINS (chuỗi cách bằng dấu phẩy) thành mảng origin, bỏ phần tử trống & khoảng trắng. */
+export function getAllowedOrigins(env: Pick<Env, "ALLOWED_ORIGINS">): string[] {
+  return env.ALLOWED_ORIGINS.split(",")
+    .map((o) => o.trim())
+    .filter((o) => o.length > 0);
+}
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const result = envSchema.safeParse(source);

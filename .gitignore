@@ -11,6 +11,8 @@ cache/
 typechain-types/
 *.log
 .DS_Store
+# TypeScript build info (artifact, không commit)
+*.tsbuildinfo
 # ZK: never commit toxic/intermediate material
 circuits/build/*.r1cs
 circuits/build/*.wtns
