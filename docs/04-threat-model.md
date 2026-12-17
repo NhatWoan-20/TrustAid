@@ -128,11 +128,19 @@ Impact 5 |  .    IC-5  KC-2/5/8   .      .
 ## 7. Residual risks (nói thẳng trong báo cáo)
 
 1. **Oracle problem**: Blockchain/ZK không biết sự thật ngoài đời; chống giả mạo hoá đơn/người nhận phụ thuộc quy trình & kiểm toán.
-2. **Thông đồng ≥M + guardian/auditor im lặng**: mất tối đa trần giới hạn; chỉ giảm bằng đa dạng tổ chức & minh bạch/chú ý của công chúng.
+2. **Thông đồng ≥M + guardian/auditor im lặng**: mất tối đa trần giới hạn; chỉ giảm bằng đa dạng tổ chức & minh bạch/chú ý của công chúng. Dữ liệu đo từ tabletop IR-1 (2026-12-17): `dailyLimit` mặc định 500.000.000 ₫, ngưỡng R9 80% = 400.000.000 ₫/ngày; guardian pause+veto thực hiện ~2s (1 tx) sau alert,<Target ≤15 phút>; REMOVE_SIGNER (4/5 + timelock T2 120s) ≈ 122s. Nếu guardian phản hồi sau khi hết timelock (120s), proposal vào `execute` ⇒ thiệt hại tối đa `min(dailyLimit, categoryCap)`.
 3. **Operator thấy PII/witness (MVP)**.
 4. **Liveness của tầng cao (5/5)**.
 5. **Trusted setup** (phụ thuộc người đóng góp).
 6. **Phụ thuộc chuỗi/RPC/indexer** (dashboard có thể sai lệch → nút verify on-chain).
+
+**Dữ liệu đo từ tabletop IR-1** (môi trường local Hardhat, profile demo 5 signer, guardian, auditor):
+
+| Chỉ số                                      | Giá trị đo được | Target (docs/04 §8) | Đạt |
+| ------------------------------------------- | --------------- | ------------------- | --- |
+| Alert sinh → Telegram High                  | ~1s             | ≤15'                | ✓   |
+| Guardian pause + veto                       | ~2s (1 tx)      | ≤15'                | ✓   |
+| REMOVE_SIGNER 4/5 + timelock 120s + execute | ~122s           | ≤24h                | ✓   |
 
 ## 8. Runbook ứng phó sự cố (Incident Response)
 
