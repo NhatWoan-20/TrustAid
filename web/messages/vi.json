@@ -685,5 +685,102 @@
       "statusOther": "Khác",
       "etaDesc": "ETA mới (giây) sẽ được áp dụng khi yêu cầu selective disclosure."
     }
+  },
+  "lab": {
+    "title": "Thử nghiệm tấn công (Attack Lab)",
+    "subtitle": "Chạy 10 kịch bản tấn công L1–L10 và xem control nào chặn mỗi tấn công, ở bước nào.",
+    "simulatedBanner": "Hệ thống chạy chế độ mô phỏng — không có tiền thật. Kịch bản chỉ minh họa điều khiển bảo mật.",
+    "simulated": "Mô phỏng",
+    "summary": {
+      "totalScenarios": "{count} kịch bản",
+      "activeSigners": "Signer đang hoạt động"
+    },
+    "intro": "Mỗi hàng dưới đây là một kịch bản tấn công từ scripts/attack-lab.ts. Cột \"Kết quả\" cho biết control có chặn tấn công hay không. Cột \"Chi tiết\" mở ra để xem bằng chứng on-chain.",
+    "table": {
+      "id": "Mã",
+      "scenario": "Kịch bản tấn công",
+      "expected": "Dự kiến chặn",
+      "actual": "Thực tế",
+      "result": "Kết quả",
+      "blockedBy": "Chặn bởi",
+      "blockedAt": "Tại bước",
+      "detail": "Chi tiết"
+    },
+    "result": {
+      "blocked": "Đã chặn đúng",
+      "notBlocked": "Không chặn",
+      "skipped": "Bỏ qua",
+      "chainUnavailable": "Chuỗi không khả dụng"
+    },
+    "scenarios": {
+      "L1": {
+        "name": "3/5 ký thông đồng chi 900tr (T2 cần 4/5)",
+        "expected": "QuorumNotMet ở queue",
+        "blockedBy": "Signed-quorum (tiered threshold): T2 yêu cầu 4/5, chỉ có 3/5",
+        "blockedAt": "queue()"
+      },
+      "L2": {
+        "name": "4/5 ký thông đồng, guardian veto trong window",
+        "expected": "Vetoed, tiền nguyên vẹn",
+        "blockedBy": "Guardian veto (GUARDIAN_ROLE) trong cửa sổ timelock",
+        "blockedAt": "veto() (sau queue, trước execute)"
+      },
+      "L3": {
+        "name": "Signer bị lộ, guardian gỡ ⇒ quorum rớt",
+        "expected": "validApprovals rớt dưới ngưỡng, execute revert QuorumNotMet",
+        "blockedBy": "REMOVE_SIGNER proposal + validApprovals chỉ tính signer còn role (SR-09)",
+        "blockedAt": "execute() → QuorumNotMet"
+      },
+      "L4": {
+        "name": "Replay chữ ký sang proposal khác",
+        "expected": "BadSignature",
+        "blockedBy": "EIP-712 typed data (ID + payloadHash + evidenceRoot + signerSetVersion + deadline)",
+        "blockedAt": "approveBySig() → BadSignature"
+      },
+      "L5": {
+        "name": "Chi trùng cùng nullifier (double-spend)",
+        "expected": "NullifierAlreadyUsed tại execute lần 2 (hoặc InvalidProof nếu chưa có proof hợp lệ)",
+        "blockedBy": "Nullifier uniqueness (nullifierUsed mapping) + ZK proof gate",
+        "blockedAt": "execute() → verifier.verifyProof → InvalidProof (proof là gate đầu tiên)"
+      },
+      "L6": {
+        "name": "Đổi payout sau khi có proof",
+        "expected": "InvalidProof",
+        "blockedBy": "ZK proof verification (Groth16): proof gắn chặt payout trong public signals",
+        "blockedAt": "execute() → verifier.verifyProof → InvalidProof"
+      },
+      "L7": {
+        "name": "Chia nhỏ giao dịch để né hạn mức tier",
+        "expected": "Mỗi split T1 đạt quorum 3/5 ⇒ queue thành công (control thực tế: daily limit + anomaly R2)",
+        "blockedBy": "Daily limit (SR-06) + anomaly detection R2 (off-chain); tier tính riêng mỗi proposal",
+        "blockedAt": "Từng proposal bị kiểm tra tier/quorum độc lập; split vượt quá daily limit sẽ OverDailyLimit"
+      },
+      "L8": {
+        "name": "Sửa 1 byte trong hoá đơn ⇒ hash lệch",
+        "expected": "/verify báo hash không khớp Merkle leaf & on-chain evidenceRoot",
+        "blockedBy": "Merkle evidence hash + on-chain evidenceRoot; /verify recompute so sánh",
+        "blockedAt": "/verify (off-chain) khi donor/checker kéo hoá đơn và hash lại"
+      },
+      "L9": {
+        "name": "Deployer gọi hàm admin sau khi renounce",
+        "expected": "AccessControlUnauthorizedAccount / NotProposer / NotAdmin",
+        "blockedBy": "Access Control (SR-08): deployer đã renounce mọi role, vault tự quản trị",
+        "blockedAt": "createProposal() → NotProposer (hoặc NotAdmin cho hàm cấu hình)"
+      },
+      "L10": {
+        "name": "Sửa 1 dòng audit-log trong DB",
+        "expected": "/audit-log/verify báo gãy chuỗi tại seq k",
+        "blockedBy": "Audit-log hash chain (IC-7 / SR-11)",
+        "blockedAt": "GET /v1/audit-log/verify (xem lại toàn bộ chuỗi)"
+      }
+    },
+    "l10Note": {
+      "title": "L10 — yêu cầu backend",
+      "desc": "Kịch bản L10 gọi GET /v1/audit-log/verify. Nếu backend chưa chạy, kết quả sẽ hiển thị là \"Bỏ qua\". Hãy chạy backend trước khi kiểm tra L10."
+    },
+    "cta": {
+      "viewDetail": "Xem chi tiết",
+      "hideDetail": "Thu gọn"
+    }
   }
 }

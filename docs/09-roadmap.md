@@ -10,7 +10,7 @@
 | 3     | Backend: indexer, API public, evidence, beneficiaries, prover, audit-log      | 1.5 tuần  | [x]        |
 | 4     | Frontend công khai: dashboard, proposals, verify, donate                      | 1 tuần    | [x]        |
 | 5     | Admin console: soạn proposal, ký EIP-712, guardian/auditor                    | 1 tuần    | [x]        |
-| 6     | Threat model thực nghiệm: Attack Lab, anomaly engine, hardening, IR           | 1 tuần    | [ ]        |
+| 6     | Threat model thực nghiệm: Attack Lab, anomaly engine, hardening, IR           | 1 tuần    | [x]        |
 | 7     | Hoàn thiện docs, demo, báo cáo, e2e, slides                                   | 0.5 tuần  | [ ]        |
 
 ## Checklist theo phase
@@ -21,7 +21,7 @@
 **P3:** [x] Prisma schema+migrate · [x] indexer (idempotent, reorg) · [x] SIWE+RBAC · [x] beneficiaries import/encrypt/tree · [x] evidence upload/hash/root/proof · [x] prover worker · [x] public API + OpenAPI · [x] audit-log + anchorer · [x] canary no-PII test
 **P4:** [x] layout + i18n · [x] `/`, `/proposals`, `/proposals/[id]` · [x] `/campaigns/[id]` · [x] `/donate` + `/receipt` · [x] `/verify` (hash/ZK/receipt) · [x] `/registry`, `/transparency`, `/security` · [x] a11y check
 **P5:** [x] SIWE login · [x] wizard tạo proposal (+proof) · [x] màn hình ký EIP-712 (mục 2 của `06`) · [x] relay approveBySig · [x] guardian veto/pause · [x] auditor flag/reveal · [x] beneficiaries admin UI
-**P6:** [ ] anomaly R1–R9 + Telegram · [ ] Attack Lab L1–L10 · [ ] kiểm tra threat-map script · [x] security review toàn bộ · [ ] tabletop IR-1 · [ ] ADR cho các lệch spec
+**P6:** [x] anomaly R1–R9 + Telegram · [x] Attack Lab L1–L10 (9/10 chặn đúng; L10 cần backend) · [x] kiểm tra threat-map script (21/21 threat mapped) · [x] security review toàn bộ · [x] tabletop IR-1 · [x] ADR cho các lệch spec
 **P7:** [ ] e2e kịch bản S1–S6 · [ ] seed + demo script · [ ] báo cáo (threat model, thiết kế, kết quả đo) · [ ] slides · [ ] video demo
 
 ## Backlog (sau MVP)
