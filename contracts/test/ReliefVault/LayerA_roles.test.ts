@@ -110,6 +110,25 @@ describe("ReliefVault - Layer A: Roles & Signer Management", function () {
       await expect(vault.addSigner(signer1.address, 3)).to.be.revertedWith("AlreadySigner");
     });
 
+    it("relayer address has no role on vault (SR-12 / KC-4)", async function () {
+      // Một địa chỉ relayer không được cấp bất kỳ role nào
+      const allSigners = await ethers.getSigners();
+      const relayer = allSigners[6];
+
+      const SIGNER_ROLE = await vault.SIGNER_ROLE();
+      const PROPOSER_ROLE = await vault.PROPOSER_ROLE();
+      const GUARDIAN_ROLE = await vault.GUARDIAN_ROLE();
+      const AUDITOR_ROLE = await vault.AUDITOR_ROLE();
+      const DEFAULT_ADMIN_ROLE =
+        "0x0000000000000000000000000000000000000000000000000000000000000000";
+
+      expect(await vault.hasRole(SIGNER_ROLE, relayer.address)).to.be.false;
+      expect(await vault.hasRole(PROPOSER_ROLE, relayer.address)).to.be.false;
+      expect(await vault.hasRole(GUARDIAN_ROLE, relayer.address)).to.be.false;
+      expect(await vault.hasRole(AUDITOR_ROLE, relayer.address)).to.be.false;
+      expect(await vault.hasRole(DEFAULT_ADMIN_ROLE, relayer.address)).to.be.false;
+    });
+
     it("should allow removing a signer, validating non-signer and min signers", async function () {
       await vault.setMaxSignersPerOrg(2);
       await vault.addSigner(signer3.address, 3);
