@@ -3,6 +3,8 @@
 /* eslint-disable */
 import type * as core from './core/index.js';
 export type { core };
+import type * as libs from './libs/index.js';
+export type { libs };
 import type * as mocks from './mocks/index.js';
 export type { mocks };
 import type * as zk from './zk/index.js';
@@ -12,9 +14,13 @@ export type { BeneficiaryRegistry } from './core/BeneficiaryRegistry.js';
 export { BeneficiaryRegistry__factory } from './factories/core/BeneficiaryRegistry__factory.js';
 export type { ReliefVault } from './core/ReliefVault.js';
 export { ReliefVault__factory } from './factories/core/ReliefVault__factory.js';
-export type { MockGroth16Verifier } from './mocks/MockGroth16Verifier.js';
-export { MockGroth16Verifier__factory } from './factories/mocks/MockGroth16Verifier__factory.js';
 export type { Groth16Verifier } from './zk/EligibilityVerifier.sol/Groth16Verifier.js';
 export { Groth16Verifier__factory } from './factories/zk/EligibilityVerifier.sol/Groth16Verifier__factory.js';
+export type { AuditAnchor } from './libs/AuditAnchor.js';
+export { AuditAnchor__factory } from './factories/libs/AuditAnchor__factory.js';
+export type { ProposalLib } from './libs/ProposalLib.js';
+export { ProposalLib__factory } from './factories/libs/ProposalLib__factory.js';
+export type { MockGroth16Verifier } from './mocks/MockGroth16Verifier.js';
+export { MockGroth16Verifier__factory } from './factories/mocks/MockGroth16Verifier__factory.js';
 export type { MockVND } from './mocks/MockVND.js';
 export { MockVND__factory } from './factories/mocks/MockVND__factory.js';

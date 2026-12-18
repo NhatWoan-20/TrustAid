@@ -271,7 +271,7 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
     const proposals = [
       {
         id: 1,
-        type: "SET_THRESHOLD",
+        type: "SET_THRESHOLD_TABLE",
         amount: "0",
         payout: "0x0",
         createdAt: baseTime.toISOString(),
@@ -287,6 +287,118 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json() as { created: Array<{ rule: string; severity: string }> };
     expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  /*──────────────────────────── R6 SET_* (khớp contract ProposalType) ────────────────────────────*/
+
+  it("R6: proposal SET_THRESHOLD_TABLE → alert High", async () => {
+    const proposals = [
+      {
+        id: 1,
+        type: "SET_THRESHOLD_TABLE",
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: proposal SET_LIMITS → alert High", async () => {
+    const proposals = [
+      {
+        id: 2,
+        type: "SET_LIMITS",
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: proposal SWEEP → alert High", async () => {
+    const proposals = [
+      {
+        id: 3,
+        type: "SWEEP",
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: proposal UNPAUSE → alert High", async () => {
+    const proposals = [
+      {
+        id: 4,
+        type: "UNPAUSE",
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: tên sai SET_SIGNER (không tồn tại trong contract) → không bắn R6", async () => {
+    const proposals = [
+      {
+        id: 5,
+        type: "SET_SIGNER",
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6")).toBe(false);
   });
 
   /*──────────────────────────── R7 nullifier/proof ────────────────────────────*/
@@ -381,7 +493,7 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
         proposals: [
           {
             id: 1,
-            type: "SET_THRESHOLD",
+            type: "SET_THRESHOLD_TABLE",
             amount: "0",
             payout: "0x0",
             createdAt: baseTime.toISOString(),
@@ -433,7 +545,7 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
         proposals: [
           {
             id: 1,
-            type: "SET_THRESHOLD",
+            type: "SET_THRESHOLD_TABLE",
             amount: "0",
             payout: "0x0",
             createdAt: baseTime.toISOString(),
@@ -469,7 +581,7 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
         proposals: [
           {
             id: 1,
-            type: "SET_THRESHOLD",
+            type: "SET_THRESHOLD_TABLE",
             amount: "0",
             payout: "0x0",
             createdAt: baseTime.toISOString(),

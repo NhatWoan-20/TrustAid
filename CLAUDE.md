@@ -54,6 +54,7 @@ npm run lint && npm run typecheck && npm test      # phải xanh trước khi co
 - Số tiền: `bigint`/string ở mọi lớp, không `number`. Token `MockVND` decimals = 0.
 - Mỗi tính năng đi kèm test; contract coverage ≥ 90% line / 85% branch; mỗi threat ID trong `04-threat-model.md` có ≥1 test (xem bảng ánh xạ ở `docs/07-testing-and-assurance.md`).
 - Không thêm dependency nặng/không rõ nguồn gốc mà không ghi lý do vào `docs/adr/`. (Chống supply-chain.)
+- Với tính năng chưa quen hoặc phức tạp: nghiên cứu trước các dự án open-source có sẵn trên GitHub — so sánh cách tiếp cận, kiến trúc, license, trade-off — rồi chọn giải pháp phù hợp cho dự án, không tự "reinvent the wheel".
 - Commit nhỏ, Conventional Commits (`feat(contracts): ...`). Không `git push`.
 
 ## Cách làm việc với Claude Code (workflow)
