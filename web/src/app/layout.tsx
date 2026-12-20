@@ -7,8 +7,8 @@ import { QueryClientProvider } from "@/lib/queryClient";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Relief Fund Transparency",
-  description: "Minh bạch quyên góp cứu trợ thiên tai",
+  title: "Quỹ Cứu Trợ Minh Bạch",
+  description: "Sổ cái công khai cho quyên góp cứu trợ thiên tai",
 };
 
 export default async function RootLayout({

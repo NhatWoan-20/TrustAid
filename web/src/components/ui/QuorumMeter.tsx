@@ -36,12 +36,12 @@ export function QuorumMeter({
             <div
               key={i}
               className={`flex-1 rounded overflow-hidden border border-rule relative ${
-                done ? "bg-[#e8f0ea]" : "bg-[#f3f1ea]"
+                done ? "bg-verified/10" : "bg-surface"
               }`}
             >
               <div
                 className={`absolute top-0 bottom-0 ${
-                  done ? "bg-[#2F6B4F]" : "bg-[#D9D2C3]"
+                  done ? "bg-verified" : "bg-rule"
                 } w-full transition-all duration-500`}
               />
               <span className="absolute -top-6 text-[10px] text-ink-muted font-body text-right w-full pr-1">

@@ -16,7 +16,7 @@ export function Skeleton({
 }) {
   return (
     <div
-      className={cn("animate-pulse rounded bg-[#f3f0e6] dark:bg-[#2a2720]", className)}
+      className={cn("animate-pulse rounded bg-paper dark:bg-surface", className)}
       style={{ width, height, borderRadius }}
     />
   );

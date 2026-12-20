@@ -146,6 +146,9 @@
     "typeSetGuardian": "Thiết lập người giám hộ",
     "typeUnpause": "Bỏ tạm dừng",
     "typeSweep": "Đưa quỹ về ví chủ đích",
+    "timelineProposed": "Lập đề xuất",
+    "timelineQueued": "Đưa vào hàng đợi",
+    "timelineExecuted": "Thực thi / giải ngân",
     "notFound": "Không tìm thấy đề xuất này.",
     "roleSigner": "Người ký",
     "roleGuardian": "Người giám hộ",
@@ -267,7 +270,8 @@
     "balanceLabel": "Số dư MockVND",
     "allowanceLabel": "Cho phép ví quỹ",
     "prepareStep": "Số dư và phê duyệt",
-    "selectCampaign": "Chọn chiến dịch"
+    "selectCampaign": "Chọn chiến dịch",
+    "connectWalletBrowser": "Vui lòng kết nối ví trong trình duyệt để tiếp tục."
   },
   "receipt": {
     "title": "Biên nhận",
@@ -306,6 +310,7 @@
   },
   "registry": {
     "title": "Danh sách thụ hưởng được duyệt",
+    "desc": "Mỗi phiên bản danh sách thụ hưởng được đại diện bởi một mã băm Merkle root. Xác minh root khớp với giá trị on-chain trước khi tin tưởng vào danh sách này.",
     "version": "Phiên bản",
     "leafCount": "Số lá",
     "root": "Mã băm gốc (root)",
@@ -322,6 +327,7 @@
   },
   "transparency": {
     "title": "Trong suốt",
+    "intro": "Tất cả sự kiện quản trị và chi quỹ được ghi nhận on-chain. Dữ liệu bên dưới đọc trực tiếp từ hợp đồng ReliefVault, không qua trung gian.",
     "auditLog": "Nhật ký kiểm toán",
     "anchors": "Neo lên chuỗi (anchors)",
     "reports": "Báo cáo định kỳ",
@@ -344,7 +350,17 @@
   "security": {
     "title": "Bảo mật",
     "threatModel": "Tóm tắt mô hình đe dọa",
+    "intro": "Dự án chạy trên mạng thử nghiệm (testnet/local) với tiền mô phỏng MockVND. Không dùng khoá/dữ liệu thật. Các mối đe dọa chính được kiểm soát:",
+    "threats": {
+      "signerMisuse": "Sai trái của người ký: kiểm soát bởi multi-sig M/N + quorum mà không cần toàn bộ người ký đồng ý.",
+      "wrongExecution": "Thực thi sai ý định: kiểm soát bởi timelock (thời gian chờ) cho phép cộng đồng phản đối trước khi tiền được giải ngân.",
+      "relayerOverreach": "Relayer mạo hợp quyền: relayer chỉ nhận phí gas, không được gán bất kỳ role nào trên ví quỹ.",
+      "blindSigning": "Ch ký mù (blind-signing): mọi chữ ký người dùng dùng EIP-712 typed data hiển thị đầy đủ nội dung.",
+      "piiLeak": "Rò rỉ dữ liệu cá nhân: bằng chứng ZK xác minh thẩm quyền mà không tiết lộ PII.",
+      "overLimit": "Chi quá hạn mức: hạn mức theo ngày, danh mục và chiến dịch được ép on-chain."
+    },
     "controls": "Control đang bật",
+    "controlsIntro": "Các control dưới đây đang bật trên hợp đồng. Giá trị đọc trực tiếp từ on-chain.",
     "tier": "Tầng",
     "delay": "Thời gian chờ",
     "limit": "Hạn mức",

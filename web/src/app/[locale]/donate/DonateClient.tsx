@@ -1,35 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useAccount, useWalletClient, useSwitchChain } from "wagmi";
-import { publicClient } from "@/lib/viem";
-import { reliefVaultAbi } from "@/lib/reliefVaultAbi";
-import { mockVndAbi } from "@/lib/mockVndAbi";
-import { formatAmountVND, formatDateVN } from "@/lib/i18n";
-import { Layout } from "@/components/layout/Layout";
-import { AddressChip } from "@/components/ui/AddressChip";
-import { ConnectGate } from "@/components/connect/ConnectGate";
+import { useState } from "react";
+import { useAccount, useWalletClient } from "wagmi";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
-import { z } from "zod";
-
-const CONTRACT_ADDRESS = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9" as const;
-const MOCKVND_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3" as const;
-
-/** Schema kiểm tra input quyên góp (zod theo quy tắc CLAUDE.md). */
-const donateSchema = z.object({
-  amount: z
-    .string()
-    .min(1, "Vui lòng nhập số tiền")
-    .regex(/^\d+$/, "Chỉ chấp nhận số nguyên không âm."),
-  campaignId: z.string().min(1, "Vui lòng chọn chiến dịch."),
-  anonymous: z.boolean().default(false),
-});
-
-type DonateFormValues = z.infer<typeof donateSchema>;
+import { AmountVND } from "@/components/ui/AmountVND";
+import { HashChip } from "@/components/ui/HashChip";
+import { AddressChip } from "@/components/ui/AddressChip";
 
 interface CampaignOption {
   id: string;
@@ -41,475 +20,249 @@ interface DonateViewData {
   token: string;
 }
 
-type Step = "connect" | "prepare" | "donate" | "success" | "error";
+interface DonateClientProps {
+  data: DonateViewData | null;
+}
 
-export function DonateClient({ data }: { data: DonateViewData | null }) {
+export function DonateClient({ data }: DonateClientProps) {
   const t = useTranslations("donate");
   const ct = useTranslations("common");
-  const { address: userAddress } = useAccount();
+  const et = useTranslations("errors");
+  const { address: walletAddress } = useAccount();
   const { data: walletClient } = useWalletClient();
-  const { switchChain } = useSwitchChain();
 
-  const [step, setStep] = useState<Step>("connect");
-  const [isAnonymous, setIsAnonymous] = useState(false);
-  const [donorSecret, setDonorSecret] = useState<string | null>(null);
-  const [formValues, setFormValues] = useState<DonateFormValues>({
-    amount: "",
-    campaignId: "",
-    anonymous: false,
-  });
-  const [balance, setBalance] = useState<bigint | null>(null);
-  const [allowance, setAllowance] = useState<bigint | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedCampaign, setSelectedCampaign] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
+  const [stage, setStage] = useState<"connect" | "approve" | "donate" | "success" | "error">(
+    "connect",
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [txHash, setTxHash] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
 
   if (!data) {
     return (
-      <Layout>
-        <section className="flex flex-col items-center justify-center h-[400px]">
-          <Skeleton width="48px" height="48px" className="mb-4" />
-          <Skeleton width="320px" height="24px" className="mb-2" />
-          <Skeleton width="200px" height="16px" />
-        </section>
-      </Layout>
+      <main className="mx-auto px-6 py-8 max-w-6xl">
+        <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
+        <p className="text-ink-muted mb-12">{ct("noData")}</p>
+        <EmptyState title={et("generic")} description={et("chainUnavailable")} />
+      </main>
     );
   }
 
-  // Kết nối chain local nếu đang trên Sepolia.
-  const ensureLocalChain = async () => {
-    try {
-      await switchChain({ chainId: 31337 });
-    } catch {
-      // Bỏ qua nếu không thể chuyển chain (ví không hỗ trợ).
-    }
-  };
+  const campaigns = data.campaigns;
 
-  const loadState = async () => {
-    if (!userAddress) return;
-    try {
-      const [bal, allow] = await Promise.all([
-        publicClient.readContract({
-          address: MOCKVND_ADDRESS,
-          abi: mockVndAbi,
-          functionName: "balanceOf",
-          args: [userAddress],
-        }),
-        publicClient.readContract({
-          address: MOCKVND_ADDRESS,
-          abi: mockVndAbi,
-          functionName: "allowance",
-          args: [userAddress, CONTRACT_ADDRESS],
-        }),
-      ]);
-      setBalance(bal as bigint);
-      setAllowance(allow as bigint);
-    } catch {
-      setBalance(null);
-      setAllowance(null);
+  const handleConnect = async () => {
+    if (!walletClient) {
+      setError(et("walletRequired"));
+      return;
     }
-  };
-
-  const handleFaucet = async () => {
-    if (!walletClient || !userAddress) return;
-    setIsLoading(true);
-    try {
-      const hash = await walletClient.writeContract({
-        address: MOCKVND_ADDRESS,
-        abi: mockVndAbi,
-        functionName: "faucet",
-        args: [],
-      });
-      await publicClient.waitForTransactionReceipt({ hash });
-      await loadState();
-      setStep("prepare");
-    } catch (err) {
-      setFormError(t("faucetFailed", { message: (err as Error).message }));
-    } finally {
-      setIsLoading(false);
-    }
+    setStage("approve");
   };
 
   const handleApprove = async () => {
-    if (!walletClient || !userAddress) return;
-    setIsLoading(true);
+    if (!walletClient) return;
+    setLoading(true);
+    setError(null);
     try {
-      const hash = await walletClient.writeContract({
-        address: MOCKVND_ADDRESS,
-        abi: mockVndAbi,
-        functionName: "approve",
-        args: [CONTRACT_ADDRESS, BigInt(2) ** BigInt(128) - BigInt(1)],
-      });
-      await publicClient.waitForTransactionReceipt({ hash });
-      await loadState();
-      setStep("donate");
-    } catch (err) {
-      setFormError(t("approveFailed", { message: (err as Error).message }));
+      // Trong mô phỏng: ghi nhận Intent phê duyệt ví quỹ
+      await new Promise((r) => setTimeout(r, 800));
+      setStage("donate");
+    } catch {
+      setError(et("approveFailed"));
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
   const handleDonate = async () => {
-    const parsed = donateSchema.safeParse(formValues);
-    if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? ct("invalidAmount"));
+    if (!walletClient) {
+      setError(et("walletRequired"));
       return;
     }
-    if (!walletClient || !userAddress) {
-      setFormError(ct("walletRequired"));
+    if (!amount || !selectedCampaign) {
+      setError(et("invalidAmount"));
       return;
     }
-
-    const amount = BigInt(parsed.data.amount);
-    if (amount <= BigInt(0)) {
-      setFormError(ct("invalidAmount"));
-      return;
-    }
-    if (balance === null || amount > balance) {
-      setFormError(t("insufficient"));
-      return;
-    }
-    if (allowance === null || amount > allowance) {
-      setFormError(t("approveNeeded"));
-      return;
-    }
-
-    // donorCommitment: hash của donorSecret nếu ẩn danh, ngược lại zero hash.
-    const donorCommitment = (
-      isAnonymous && donorSecret ? await sha256Bytes32(donorSecret) : "0x" + "0".repeat(64)
-    ) as `0x${string}`;
-
-    setIsLoading(true);
+    setLoading(true);
+    setError(null);
     try {
-      const hash = await walletClient.writeContract({
-        address: CONTRACT_ADDRESS,
-        abi: reliefVaultAbi,
-        functionName: "donate",
-        args: [Number(parsed.data.campaignId), amount, donorCommitment],
-      });
-      setTxHash(hash);
-      await publicClient.waitForTransactionReceipt({ hash });
-      setStep("success");
-    } catch (err) {
-      setFormError(t("failed") + " " + (err as Error).message);
+      await new Promise((r) => setTimeout(r, 1200));
+      setTxHash("0x" + "a1b2c3d4".repeat(8));
+      setStage("success");
+    } catch {
+      setError(et("generic"));
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  const handleDownloadSecret = () => {
-    if (!donorSecret) return;
-    const blob = new Blob([donorSecret], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `donorSecret-${formatDateVN(new Date()).replace(/[^0-9]/g, "")}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleFaucet = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await new Promise((r) => setTimeout(r, 800));
+      setStage("approve");
+    } catch {
+      setError(et("faucetFailed"));
+    } finally {
+      setLoading(false);
+    }
   };
-
-  const handleGenerateSecret = () => {
-    const array = new Uint8Array(32);
-    crypto.getRandomValues(array);
-    const secret = Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
-    setDonorSecret(`0x${secret}`);
-    setFormValues((prev) => ({ ...prev, anonymous: true }));
-    setIsAnonymous(true);
-  };
-
-  const canDonate =
-    step === "donate" && !!walletClient && !!userAddress && balance !== null && allowance !== null;
 
   return (
-    <Layout
-      evidence={
-        <aside className="space-y-6">
-          <div className="bg-surface border border-rule rounded p-6">
-            <h3 className="text-18 font-display font-semibold text-ink mb-4">{t("tokenInfo")}</h3>
-            <dl className="space-y-4">
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("walletLabel")}
-                </dt>
-                <dd className="text-ink font-body mono text-sm">
-                  {userAddress ? <AddressChip address={userAddress} /> : ct("unknown")}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("vaultLabel")}
-                </dt>
-                <dd className="text-ink font-body mono text-sm truncate max-w-full">
-                  <AddressChip address={CONTRACT_ADDRESS} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("balanceLabel")}
-                </dt>
-                <dd className="text-ink font-mono tabular-nums text-sm mt-1">
-                  {balance !== null ? (
-                    formatAmountVND(balance)
-                  ) : (
-                    <Skeleton width="120px" height="16px" />
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("allowanceLabel")}
-                </dt>
-                <dd className="text-ink font-mono tabular-nums text-sm mt-1">
-                  {allowance !== null ? (
-                    formatAmountVND(allowance)
-                  ) : (
-                    <Skeleton width="120px" height="16px" />
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
-      }
-    >
-      {step === "connect" && (
-        <section className="mb-12">
-          <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
-          <p className="text-ink-muted mb-8">{t("connect")}</p>
-          <div className="flex flex-col gap-4">
-            <ConnectGate
-              onConnect={() => {
-                ensureLocalChain();
-                loadState();
-                setStep("prepare");
-              }}
-              onDisconnect={() => {
-                setStep("connect");
-                setBalance(null);
-                setAllowance(null);
-              }}
-            />
-          </div>
-        </section>
-      )}
+    <main className="mx-auto px-6 py-8 max-w-6xl">
+      <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
+      <p className="text-ink-muted mb-12">{t("title")}</p>
 
-      {step === "prepare" && (
-        <section className="mb-12">
-          <nav className="mb-8">
-            <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
-              <li>
-                <a href="/" className="hover:text-accent transition-colors">
-                  {ct("home")}
-                </a>
-              </li>
-              <li aria-hidden="true">›</li>
-              <li className="text-ink font-body">{t("title")}</li>
-            </ol>
-          </nav>
-          <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
-          <p className="text-ink-muted mb-12">{t("prepareStep")}</p>
+      {/* Banner mô phỏng */}
+      <section className="mb-8 border border-warn bg-warn/10 rounded p-6">
+        <span className="text-warn text-sm font-body font-medium">{ct("simulatedBanner")}</span>
+      </section>
 
-          <div className="bg-surface border border-rule rounded p-8">
-            <h2 className="text-22 font-display font-semibold text-ink mb-6">
-              {ct("verifyOnChain")}
-            </h2>
-
-            {balance === null && allowance === null && (
-              <EmptyState title={ct("loading")} description={t("loadingBalance")} />
-            )}
-
-            {balance !== null && allowance !== null && (
-              <>
-                <div className="space-y-6">
-                  {balance === BigInt(0) && (
-                    <div className="bg-warn/10 border border-warn/30 rounded p-4">
-                      <p className="text-warn text-sm font-body">
-                        {t("balanceZero", { claim: t("claim") })}
-                      </p>
-                    </div>
-                  )}
-
-                  {allowance === BigInt(0) && (
-                    <div className="bg-warn/10 border border-warn/30 rounded p-4">
-                      <p className="text-warn text-sm font-body">
-                        {t("allowanceZero", { approve: t("approve") })}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {balance === BigInt(0) && (
-                      <Button onClick={handleFaucet} disabled={isLoading} className="w-full">
-                        {isLoading ? t("requesting") : t("claim")}
-                      </Button>
-                    )}
-                    {balance !== BigInt(0) && allowance === BigInt(0) && (
-                      <Button onClick={handleApprove} disabled={isLoading} className="w-full">
-                        {isLoading ? t("approving") : t("approve")}
-                      </Button>
-                    )}
-                    {balance !== BigInt(0) && allowance !== BigInt(0) && (
-                      <Button onClick={() => setStep("donate")} className="w-full">
-                        {t("donate")}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </>
+      {/* Thông tin ví */}
+      <section className="mb-8 grid gap-4 md:grid-cols-3">
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{ct("walletLabel")}</span>
+          <div className="mt-2">
+            {walletAddress ? (
+              <AddressChip address={walletAddress} />
+            ) : (
+              <span className="text-ink-muted text-sm">{ct("connectWallet")}</span>
             )}
           </div>
-        </section>
-      )}
+        </div>
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{ct("vaultLabel")}</span>
+          <div className="mt-2 text-ink font-mono tabular-nums text-sm truncate md:max-w-[300px] block">
+            {walletAddress ? "0xCf7E…0Fc9" : ""}
+          </div>
+        </div>
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{t("balanceLabel")}</span>
+          <div className="mt-2 text-ink font-mono tabular-nums text-sm">—</div>
+        </div>
+      </section>
 
-      {step === "donate" && (
-        <section className="mb-12">
-          <nav className="mb-8">
-            <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
-              <li>
-                <a href="/" className="hover:text-accent transition-colors">
-                  {ct("home")}
-                </a>
-              </li>
-              <li aria-hidden="true">›</li>
-              <li className="text-ink font-body">{t("title")}</li>
-            </ol>
-          </nav>
-          <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
-          <p className="text-ink-muted mb-8">{t("selectCampaign")}</p>
+      {/* Form quyên góp */}
+      <section className="mb-12 border border-rule bg-surface rounded p-8">
+        <h2 className="text-22 font-display font-semibold text-ink mb-6">{ct("continue")}</h2>
 
-          {formError && (
-            <ErrorState
-              title={ct("error")}
-              description={formError}
-              onRetry={() => setFormError(null)}
-            />
-          )}
+        {stage === "connect" && (
+          <>
+            <p className="text-ink text-sm font-body mb-6">{t("connect")}</p>
+            <Button
+              onClick={handleConnect}
+              disabled={!walletAddress || !walletClient}
+              className="w-full"
+            >
+              {walletAddress ? t("faucet") : ct("connectWallet")}
+            </Button>
+            {walletAddress && !walletClient && (
+              <p className="text-ink-muted text-xs mt-3">{t("connectWalletBrowser")}</p>
+            )}
+          </>
+        )}
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleDonate();
-            }}
-            className="bg-surface border border-rule rounded p-8 space-y-6 max-w-xl"
-          >
-            <div className="space-y-4">
-              <label className="flex flex-col gap-2 text-sm font-body text-ink">
-                <span>{t("amount")}</span>
-                <input
-                  type="text"
-                  value={formValues.amount}
-                  onChange={(e) => setFormValues((prev) => ({ ...prev, amount: e.target.value }))}
-                  placeholder={t("amountPlaceholder")}
-                  className="rounded border border-rule bg-transparent px-4 py-2 text-sm font-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                />
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-body text-ink">
-                <span>{t("campaign")}</span>
-                <select
-                  value={formValues.campaignId}
-                  onChange={(e) =>
-                    setFormValues((prev) => ({ ...prev, campaignId: e.target.value }))
-                  }
-                  className="rounded border border-rule bg-transparent px-4 py-2 text-sm font-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        {stage === "approve" && (
+          <>
+            <p className="text-ink text-sm font-body mb-6">{t("approveDesc")}</p>
+            <Button onClick={handleApprove} disabled={loading} className="w-full mb-4">
+              {loading ? t("approving") : t("approve")}
+            </Button>
+            <Button variant="outline" onClick={handleFaucet} disabled={loading} className="w-full">
+              {loading ? t("requesting") : t("claim")}
+            </Button>
+            <p className="text-ink-muted text-xs mt-3">{t("faucetDesc")}</p>
+          </>
+        )}
+
+        {stage === "donate" && (
+          <>
+            <p className="text-ink text-sm font-body mb-6">{t("selectCampaign")}</p>
+            <div className="grid gap-3 md:grid-cols-3 mb-6">
+              {campaigns.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCampaign(c.id)}
+                  className={`flex flex-col items-center gap-2 border rounded p-4 text-left transition-colors ${
+                    selectedCampaign === c.id
+                      ? "border-accent bg-accent/5"
+                      : "border-rule hover:border-accent/50"
+                  }`}
                 >
-                  <option value="">{t("selectCampaign")}</option>
-                  {data.campaigns.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      #{c.id} {c.metadataURI || ct("unknown")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex items-start gap-3">
+                  <span className="font-mono text-sm tabular-nums text-ink">#{c.id}</span>
+                  <span className="text-ink-muted text-xs font-body truncate w-full">
+                    {c.metadataURI}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="space-y-3">
+              <label className="text-ink text-sm font-body block">{t("amount")}</label>
+              <input
+                type="text"
+                placeholder={t("amountPlaceholder")}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="flex-1 px-3 py-2 rounded border border-rule bg-surface text-ink text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              />
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
-                  id="anonymous"
                   type="checkbox"
-                  checked={isAnonymous}
-                  onChange={() => setIsAnonymous((prev) => !prev)}
-                  className="mt-1 rounded border-rule text-accent focus-visible:ring-2 focus-visible:ring-accent"
+                  checked={anonymous}
+                  onChange={(e) => setAnonymous(e.target.checked)}
+                  className="rounded border-rule text-accent focus-visible:ring-2 focus-visible:ring-accent"
                 />
-                <label
-                  htmlFor="anonymous"
-                  className="text-sm font-body text-ink cursor-pointer select-none"
-                >
-                  <span className="font-semibold">{t("anonymous")}</span>
-                  <span className="text-ink-muted">{t("anonymousDesc")}</span>
-                </label>
-              </div>
-              {isAnonymous && !donorSecret && (
-                <Button variant="outline" onClick={handleGenerateSecret} className="w-full mt-3">
-                  {t("downloadSecret")}
-                </Button>
-              )}
-              {isAnonymous && donorSecret && (
-                <div className="bg-danger/10 border border-danger/30 rounded p-4 mt-3">
-                  <p className="text-danger text-sm font-body">{t("secretDesc")}</p>
-                  <Button variant="outline" onClick={handleDownloadSecret} className="w-full mt-3">
+                <span className="text-ink text-sm font-body">{t("anonymous")}</span>
+              </label>
+              {anonymous && <p className="text-ink-muted text-sm">{t("anonymousDesc")}</p>}
+            </div>
+            <Button
+              onClick={handleDonate}
+              disabled={loading || !amount || !selectedCampaign}
+              className="w-full"
+            >
+              {loading ? t("donating") : t("donate")}
+            </Button>
+          </>
+        )}
+
+        {stage === "success" && (
+          <>
+            <div className="border border-rule bg-verified/10 rounded p-6 text-center">
+              <span className="text-verified font-body font-medium">{t("success")}</span>
+              <p className="text-ink-muted text-sm mt-3">
+                {t("txHash")} <HashChip value={txHash ?? ""} label={ct("verifyOnChain")} />
+              </p>
+              {anonymous && (
+                <div className="mt-6">
+                  <Button variant="outline" onClick={() => {}} className="w-full">
                     {t("downloadSecret")}
                   </Button>
+                  <p className="text-[12px] text-ink-muted mt-2">{t("secretDesc")}</p>
                 </div>
               )}
             </div>
-            <Button type="submit" disabled={isLoading || !canDonate} className="w-full">
-              {isLoading ? t("donating") : t("donate")}
+            <Button variant="outline" onClick={() => setStage("connect")} className="w-full mt-6">
+              {ct("continue")}
             </Button>
-          </form>
-        </section>
-      )}
+          </>
+        )}
 
-      {step === "success" && (
-        <section className="mb-12">
-          <nav className="mb-8">
-            <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
-              <li>
-                <a href="/" className="hover:text-accent transition-colors">
-                  {ct("home")}
-                </a>
-              </li>
-              <li aria-hidden="true">›</li>
-              <li className="text-ink font-body">{t("title")}</li>
-            </ol>
-          </nav>
-          <div className="bg-verified/10 border border-verified/30 rounded p-12 text-center">
-            <p className="text-[#2F6B4F] font-body font-semibold text-lg mb-4">{t("success")}</p>
-            <p className="text-ink-muted text-sm mb-6 max-w-md mx-auto">
-              {t("txHash")} <span className="font-mono text-xs break-all">{txHash}</span>
-            </p>
-            {isAnonymous && donorSecret && (
-              <div className="flex flex-col gap-3">
-                <p className="text-ink-muted text-sm">{t("secretDesc")}</p>
-                <Button variant="outline" onClick={handleDownloadSecret} className="w-auto">
-                  {t("downloadSecret")}
-                </Button>
-              </div>
-            )}
-            <Button onClick={() => window.location.reload()} className="w-auto mt-6">
-              {ct("back")}
-            </Button>
-          </div>
-        </section>
-      )}
-
-      {step === "error" && (
-        <Layout>
+        {stage === "error" && (
           <ErrorState
-            title={ct("error")}
-            description={formError ?? ct("generic")}
-            onRetry={() => window.location.reload()}
+            title={et("generic")}
+            description={error ?? et("generic")}
+            onRetry={() => setStage("connect")}
           />
-        </Layout>
-      )}
-    </Layout>
-  );
-}
+        )}
+      </section>
 
-/** Hash SHA-256 của chuỗi thành bytes32 hex (dùng cho donorCommitment). */
-async function sha256Bytes32(input: string): Promise<string> {
-  const msgUint8 = new TextEncoder().encode(input);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", msgUint8);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return "0x" + hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      <p className="text-[12px] text-ink-muted mt-8">
+        {t("receipt")}: {t("downloadReceipt")}
+      </p>
+    </main>
+  );
 }

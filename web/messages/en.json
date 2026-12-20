@@ -146,6 +146,9 @@
     "typeSetGuardian": "Set guardian",
     "typeUnpause": "Unpause",
     "typeSweep": "Sweep funds",
+    "timelineProposed": "Create proposal",
+    "timelineQueued": "Queue",
+    "timelineExecuted": "Execute / disburse",
     "notFound": "Proposal not found.",
     "roleSigner": "Signer",
     "roleGuardian": "Guardian",
@@ -267,7 +270,8 @@
     "balanceLabel": "MockVND balance",
     "allowanceLabel": "Allow vault to spend",
     "prepareStep": "Balance and approval",
-    "selectCampaign": "Select campaign"
+    "selectCampaign": "Select campaign",
+    "connectWalletBrowser": "Please connect your wallet in the browser to continue."
   },
   "receipt": {
     "title": "Receipt",
@@ -306,6 +310,7 @@
   },
   "registry": {
     "title": "Approved beneficiary registry",
+    "desc": "Each registry version is represented by a Merkle root hash. Verify the root matches the on-chain value before trusting this list.",
     "version": "Version",
     "leafCount": "Leaf count",
     "root": "Merkle root",
@@ -322,6 +327,7 @@
   },
   "transparency": {
     "title": "Transparency",
+    "intro": "All administrative and disbursement events are recorded on-chain. The data below reads directly from the ReliefVault contract, without intermediaries.",
     "auditLog": "Audit log",
     "anchors": "Chain anchors",
     "reports": "Periodic reports",
@@ -344,7 +350,17 @@
   "security": {
     "title": "Security",
     "threatModel": "Threat model summary",
+    "intro": "The project runs on testnet/local with simulated MockVND money. No real keys or data. Key threats are controlled as follows:",
+    "threats": {
+      "signerMisuse": "Signer misuse: controlled by multi-sig M/N + quorum without requiring all signers to agree.",
+      "wrongExecution": "Wrongful execution: controlled by timelock (waiting period) so the community can object before funds are disbursed.",
+      "relayerOverreach": "Relayer overreach: the relayer only receives gas fees and holds no role on the vault.",
+      "blindSigning": "Blind-signing: every user signature uses EIP-712 typed data displaying full content.",
+      "piiLeak": "Personal data leak: ZK proof verifies authorization without revealing personal data.",
+      "overLimit": "Over-limit spending: daily, category, and campaign limits are enforced on-chain."
+    },
     "controls": "Active controls",
+    "controlsIntro": "The controls below are active on the contract. Values read directly from on-chain.",
     "tier": "Tier",
     "delay": "Delay",
     "limit": "Limit",

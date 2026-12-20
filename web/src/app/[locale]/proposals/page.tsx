@@ -55,7 +55,6 @@ export default async function ProposalsPage({ params }: { params: Promise<{ loca
         pType,
         proposer,
         createdAt,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         _eta,
         expiresAt,
         tier,

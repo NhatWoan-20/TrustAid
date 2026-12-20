@@ -31,7 +31,7 @@ export function TimelockCountdown({
 
   if (timeLeft <= 0) {
     return (
-      <div className="flex items-center gap-3 px-4 py-3 bg-[#e8f0ea] border border-[#5DB48A]/30 rounded text-[#2F6B4F] font-body text-sm">
+      <div className="flex items-center gap-3 px-4 py-3 bg-verified/10 border border-verified/30 rounded text-verified font-body text-sm">
         {t("canExecute")}
       </div>
     );

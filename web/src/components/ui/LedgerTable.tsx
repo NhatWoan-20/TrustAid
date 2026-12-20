@@ -20,10 +20,10 @@ const STATUS_LABEL: Record<string, { ns: "common" | "proposal"; key: string }> =
 };
 
 const STATUS_COLOR: Record<string, string> = {
-  verified: "bg-[#e8f0ea] text-[#2F6B4F] border border-[#5DB48A]/30",
-  executed: "bg-[#e8f0ea] text-[#2F6B4F] border border-[#5DB48A]/30",
-  pending: "bg-[#fdf6e7] text-[#9A6B00] border border-[#E0B04A]/30",
-  rejected: "bg-[#fbeaea] text-[#A32D2D] border border-[#E5736F]/30",
+  verified: "bg-verified/10 text-verified border border-verified/30",
+  executed: "bg-verified/10 text-verified border border-verified/30",
+  pending: "bg-warn/10 text-warn border border-warn/30",
+  rejected: "bg-danger/10 text-danger border border-danger/30",
 };
 
 export function LedgerTable({ rows }: { rows: LedgerRow[] }) {
@@ -67,7 +67,7 @@ export function LedgerTable({ rows }: { rows: LedgerRow[] }) {
           {rows.map((row, i) => (
             <tr
               key={row.txHash ?? `${row.description}-${row.amount}-${i}`}
-              className={`group border-b border-rule hover:bg-[#f5efe5] last:border-none transition-colors`}
+              className={`group border-b border-rule hover:bg-accent/5 last:border-none transition-colors`}
             >
               <td className="px-4 py-3 text-ink text-sm font-body">{row.date}</td>
               <td className="px-4 py-3 text-ink text-sm font-body">{row.description}</td>

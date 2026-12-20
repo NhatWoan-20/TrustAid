@@ -42,19 +42,23 @@ const STATUS_LABEL_KEYS: Record<number, string> = {
   5: "statusVetoed",
 };
 
-const STATUS_COLORS: Record<number, string> = {
-  0: "bg-[#fdf6e7] text-[#9A6B00] border border-[#E0B04A]/30",
-  1: "bg-[#fdf6e7] text-[#9A6B00] border border-[#E0B04A]/30",
-  2: "bg-[#e8f0ea] text-[#2F6B4F] border border-[#5DB48A]/30",
-  3: "bg-[#fbeaea] text-[#A32D2D] border border-[#E5736F]/30",
-  4: "bg-[#fbeaea] text-[#A32D2D] border border-[#E5736F]/30",
-  5: "bg-[#fbeaea] text-[#A32D2D] border border-[#E5736F]/30",
-};
+function statusChipClass(status: number): string {
+  switch (status) {
+    case 2:
+      return "bg-verified/10 text-verified border border-verified/30";
+    case 3:
+    case 4:
+    case 5:
+      return "bg-danger/10 text-danger border border-danger/30";
+    default:
+      return "bg-warn/10 text-warn border border-warn/30";
+  }
+}
 
 function StatTile({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="border border-rule bg-surface rounded p-6">
-      <span className="text-ink-muted text-xs font-body uppercase tracking-wider">{label}</span>
+      <span className="text-ink-muted text-xs font-body">{label}</span>
       <div className="text-2xl font-mono text-ink tabular-nums mt-1">{value}</div>
     </div>
   );
@@ -78,6 +82,8 @@ export function HomeClient({ data }: { data: HomeData | null }) {
       </main>
     );
   }
+
+  const executedCount = data.recentProposals.filter((p) => p.status === 2).length;
 
   return (
     <main className="mx-auto px-6 py-8 max-w-6xl">
@@ -104,41 +110,33 @@ export function HomeClient({ data }: { data: HomeData | null }) {
         <h2 className="text-22 font-display font-semibold text-ink mb-6">{t("moneyFlow")}</h2>
         <div className="flex items-center justify-between gap-4">
           <div className="text-center flex-1">
-            <span className="text-ink-muted text-xs font-body uppercase tracking-wider block mb-2">
-              {t("source")}
-            </span>
+            <span className="text-ink-muted text-xs font-body block mb-2">{t("source")}</span>
             <div className="text-xl font-mono text-ink tabular-nums">
               <AmountVND amount={BigInt(data.totalDonated)} />
             </div>
           </div>
           <div className="text-ink text-lg font-mono" aria-hidden="true">
-            →
+            {"›"}
           </div>
           <div className="text-center flex-1">
-            <span className="text-ink-muted text-xs font-body uppercase tracking-wider block mb-2">
-              Ví quỹ
-            </span>
+            <span className="text-ink-muted text-xs font-body block mb-2">{t("destination")}</span>
             <div className="text-xl font-mono text-ink tabular-nums">
               <AmountVND amount={BigInt(data.totalDonated)} />
             </div>
           </div>
           <div className="text-ink text-lg font-mono" aria-hidden="true">
-            →
+            {"›"}
           </div>
           <div className="text-center flex-1">
-            <span className="text-ink-muted text-xs font-body uppercase tracking-wider block mb-2">
-              Đã giải ngân
+            <span className="text-ink-muted text-xs font-body block mb-2">
+              {t("amountDisbursed")}
             </span>
-            <div className="text-xl font-mono text-ink tabular-nums">
-              {data.recentProposals.filter((p) => p.status === 2).length}
-            </div>
+            <div className="text-xl font-mono text-ink tabular-nums">{executedCount}</div>
           </div>
         </div>
         <p className="text-ink-muted text-sm mt-4">
           {t("amountDisbursed")}:{" "}
-          <span className="font-mono text-ink">
-            {data.recentProposals.filter((p) => p.status === 2).length} đề xuất
-          </span>
+          <span className="font-mono text-ink">{executedCount} đề xuất</span>
         </p>
       </section>
 
@@ -161,25 +159,17 @@ export function HomeClient({ data }: { data: HomeData | null }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-rule bg-surface">
-                  <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    {ct("id")}
-                  </th>
-                  <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    {t("type")}
-                  </th>
-                  <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    {ct("date")}
-                  </th>
-                  <th className="px-4 py-3 text-ink-muted text-xs font-body uppercase tracking-wider">
-                    {t("status")}
-                  </th>
+                  <th className="px-4 py-3 text-ink-muted text-xs font-body">{ct("id")}</th>
+                  <th className="px-4 py-3 text-ink-muted text-xs font-body">{t("type")}</th>
+                  <th className="px-4 py-3 text-ink-muted text-xs font-body">{ct("date")}</th>
+                  <th className="px-4 py-3 text-ink-muted text-xs font-body">{t("status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
                 {data.recentProposals.map((p) => (
                   <tr
                     key={p.id}
-                    className="border-b border-rule last:border-none hover:bg-[#f5efe5] transition-colors"
+                    className="border-b border-rule last:border-none transition-colors hover:bg-accent/5"
                   >
                     <td className="px-4 py-3">
                       <Link
@@ -197,7 +187,7 @@ export function HomeClient({ data }: { data: HomeData | null }) {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-body font-medium ${STATUS_COLORS[p.status] ?? STATUS_COLORS[0]}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-body font-medium ${statusChipClass(p.status)}`}
                       >
                         {pt(STATUS_LABEL_KEYS[p.status] ?? "proposal.statusPending")}
                       </span>
@@ -211,7 +201,7 @@ export function HomeClient({ data }: { data: HomeData | null }) {
       </section>
 
       {/* Cảnh báo công khai */}
-      <section className="border border-rule bg-[#fdf6e7] rounded p-6">
+      <section className="border border-rule bg-warn/10 rounded p-6">
         <h3 className="text-18 font-display font-semibold text-ink mb-4">{t("publicAlerts")}</h3>
         <p className="text-ink-muted text-sm">{t("noAlerts")}</p>
       </section>

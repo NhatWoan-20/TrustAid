@@ -5,8 +5,8 @@ export function StampBadge({ verified = true }: { verified?: boolean }) {
     <div
       className={`inline-flex items-center gap-2 px-3 py-2 rounded border ${
         verified
-          ? "bg-[#e8f0ea] border-[#5DB48A]/30 text-[#2F6B4F]"
-          : "bg-[#fbeaea] border-[#E5736F]/30 text-[#A32D2D]"
+          ? "bg-verified/10 border-verified/30 text-verified"
+          : "bg-danger/10 border-danger/30 text-danger"
       }`}
     >
       <svg
@@ -18,7 +18,7 @@ export function StampBadge({ verified = true }: { verified?: boolean }) {
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={`shrink-0 ${verified ? "text-[#2F6B4F]" : "text-[#A32D2D]"}`}
+        className={`shrink-0 ${verified ? "text-verified" : "text-danger"}`}
       >
         <circle cx="12" cy="12" r="10" />
         <path d="M7 12l2.5 2.5L17 8" />

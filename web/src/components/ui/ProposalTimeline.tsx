@@ -21,10 +21,10 @@ export function ProposalTimeline({ steps }: { steps: TimelineStep[] }) {
             <div
               className={`absolute left-[-4px] top-2 w-3 h-3 rounded-full border-2 ${
                 done
-                  ? "bg-[#2F6B4F] border-[#2F6B4F]"
+                  ? "bg-verified border-verified"
                   : active
-                    ? "bg-[#B4532A] border-[#B4532A]"
-                    : "bg-surface border-[#D9D2C3]"
+                    ? "bg-accent border-accent"
+                    : "bg-surface border-rule"
               }`}
             />
             {!isLast && (

@@ -1,14 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatAmountVND } from "@/lib/i18n";
-import { Layout } from "@/components/layout/Layout";
-import { AddressChip } from "@/components/ui/AddressChip";
+import { formatAmountVND, formatDateVN } from "@/lib/i18n";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { ChainStatus } from "@/components/ui/ChainStatus";
-import { Button } from "@/components/ui/Button";
+import { AmountVND } from "@/components/ui/AmountVND";
+
+interface CategoryView {
+  id: number;
+  cap: string;
+  spent: string;
+}
 
 interface CampaignViewData {
   id: string;
@@ -21,206 +23,158 @@ interface CampaignViewData {
   categories: { id: number; cap: string; spent: string }[];
 }
 
-export function CampaignClient({
-  data,
-  error,
-}: {
+interface CampaignClientProps {
   data: CampaignViewData | null;
-  error?: "notFound" | "chainUnavailable";
-}) {
+  error?: string;
+}
+
+export function CampaignClient({ data, error }: CampaignClientProps) {
   const t = useTranslations("campaign");
   const ct = useTranslations("common");
-  const nt = useTranslations("nav");
+  const et = useTranslations("errors");
 
-  if (error === "notFound") {
+  if (error) {
     return (
-      <Layout>
-        <EmptyState
-          title={ct("notFound")}
-          description={t("noCampaign")}
-          action={<Button onClick={() => (window.location.href = "/")}>{ct("back")}</Button>}
-        />
-      </Layout>
-    );
-  }
-
-  if (error === "chainUnavailable") {
-    return (
-      <Layout>
+      <main className="mx-auto px-6 py-8 max-w-6xl">
         <ErrorState
-          title={ct("error")}
-          description={ct("chainUnavailable")}
-          onRetry={() => window.location.reload()}
+          title={et("generic")}
+          description={error === "chainUnavailable" ? et("chainUnavailable") : et("generic")}
         />
-      </Layout>
+      </main>
     );
   }
 
   if (!data) {
     return (
-      <Layout>
-        <section className="flex flex-col items-center justify-center h-[400px]">
-          <Skeleton width="48px" height="48px" className="mb-4" />
-          <Skeleton width="320px" height="24px" className="mb-2" />
-          <Skeleton width="200px" height="16px" />
-        </section>
-      </Layout>
+      <main className="mx-auto px-6 py-8 max-w-6xl">
+        <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
+        <p className="text-ink-muted mb-12">{ct("noData")}</p>
+        <EmptyState title={t("noCampaign")} description={et("notFound")} />
+      </main>
     );
   }
 
-  const remaining = BigInt(data.budget) - BigInt(data.spent);
-  const spentPct =
-    BigInt(data.budget) > BigInt(0)
-      ? Math.round((Number(BigInt(data.spent)) / Number(BigInt(data.budget))) * 100)
-      : 0;
+  const budget = BigInt(data.budget);
+  const spent = BigInt(data.spent);
+  const balance = BigInt(data.balance);
+  const remaining = budget - spent;
+  const pctSpent = budget > 0 ? Number((spent * BigInt(100)) / budget) : 0;
 
   return (
-    <Layout
-      evidence={
-        <aside className="space-y-6">
-          <div className="bg-surface border border-rule rounded p-6">
-            <h3 className="text-18 font-display font-semibold text-ink mb-4">{t("title")}</h3>
-            <dl className="space-y-4">
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("status")}
-                </dt>
-                <dd
-                  className={`inline-flex items-center gap-2 px-2.5 py-0.5 rounded text-xs font-body font-medium ${
-                    data.active
-                      ? "bg-[#e8f0ea] text-[#2F6B4F] border border-[#5DB48A]/30"
-                      : "bg-[#fbeaea] text-[#A32D2D] border border-[#E5736F]/30"
-                  }`}
-                >
-                  {data.active ? t("active") : t("inactive")}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("token")}
-                </dt>
-                <dd className="text-ink font-body">
-                  <AddressChip address={data.token} label={t("token")} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted text-xs font-body uppercase tracking-wider">
-                  {t("metadata")}
-                </dt>
-                <dd className="text-ink font-body mono text-sm truncate max-w-full">
-                  {data.metadataURI || ct("unknown")}
-                </dd>
-              </div>
-            </dl>
-          </div>
+    <main className="mx-auto px-6 py-8 max-w-6xl">
+      <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
+      <p className="text-ink-muted mb-12">{t("goal")}</p>
 
-          <div className="bg-surface border border-rule rounded p-6">
-            <h3 className="text-18 font-display font-semibold text-ink mb-4">{t("goal")}</h3>
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-accent" />
-                <span className="text-ink font-body">{t("budget")}</span>
-              </div>
-              <div className="w-full bg-[#f5efe5] h-2 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-accent rounded-full"
-                  style={{ width: `${Math.min(spentPct, 100)}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-xs text-ink-muted font-body">
-                <span>{formatAmountVND(data.spent)}</span>
-                <span>{formatAmountVND(data.budget)}</span>
-              </div>
-            </div>
-          </div>
-        </aside>
-      }
-    >
-      <nav className="mb-8">
-        <ol className="flex items-center gap-2 text-xs text-ink-muted font-body">
-          <li>
-            <a href="/" className="hover:text-accent transition-colors">
-              {nt("home")}
-            </a>
-          </li>
-          <li aria-hidden="true">›</li>
-          <li className="text-ink font-body">#{data.id}</li>
-        </ol>
-      </nav>
-
-      <h1 className="text-36 font-display font-semibold text-ink mb-2">
-        {t("title")} #{data.id}
-      </h1>
-      <p className="text-ink-muted mb-12">{data.metadataURI ? data.metadataURI : ""}</p>
-
-      <div className="flex items-center gap-2 mb-8">
-        <ChainStatus />
-        <span className="text-ink-muted text-xs font-body">·</span>
-        <span className="text-ink-muted text-xs font-body">
-          {data.active ? t("active") : t("inactive")}
-        </span>
-      </div>
-
-      <section className="mb-12">
-        <h2 className="text-22 font-display font-semibold text-ink mb-6">{t("summary")}</h2>
-        <div className="grid gap-6 md:grid-cols-3">
-          <div className="bg-surface border border-rule rounded p-6">
-            <span className="text-ink-muted text-xs font-body uppercase tracking-wider">
-              {t("budget")}
+      {/* Thẻ trạng thái chiến dịch */}
+      <section className="mb-12 border border-rule bg-surface rounded p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span className="text-ink-muted text-xs font-body uppercase tracking-tight">
+              {ct("status")}
             </span>
-            <div className="text-2xl font-mono text-ink tabular-nums mt-1">
-              {formatAmountVND(data.budget)}
-            </div>
-          </div>
-          <div className="bg-surface border border-rule rounded p-6">
-            <span className="text-ink-muted text-xs font-body uppercase tracking-wider">
-              {t("spent")}
+            <span
+              className={`text-18 font-display font-semibold text-ink mt-1 block ${
+                data.active ? "text-verified" : "text-ink-muted"
+              }`}
+            >
+              {data.active ? t("active") : t("inactive")}
             </span>
-            <div className="text-2xl font-mono text-ink tabular-nums mt-1">
-              {formatAmountVND(data.spent)}
-            </div>
           </div>
-          <div className="bg-surface border border-rule rounded p-6">
-            <span className="text-ink-muted text-xs font-body uppercase tracking-wider">
-              {t("remaining")}
-            </span>
-            <div className="text-2xl font-mono text-ink tabular-nums mt-1">
-              {formatAmountVND(remaining.toString())}
+          <div className="flex items-end gap-6 text-right">
+            <div>
+              <span className="text-ink-muted text-xs font-body block">{ct("token")}</span>
+              <span className="text-ink font-mono tabular-nums text-sm">{data.token}</span>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Số liệu chính */}
+      <section className="mb-12 grid gap-6 md:grid-cols-4">
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{t("budget")}</span>
+          <div className="mt-2 text-2xl font-mono text-ink tabular-nums">
+            <AmountVND amount={budget} />
+          </div>
+        </div>
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{t("spent")}</span>
+          <div className="mt-2 text-2xl font-mono text-ink tabular-nums">
+            <AmountVND amount={spent} />
+          </div>
+        </div>
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{t("remaining")}</span>
+          <div className="mt-2 text-2xl font-mono text-ink tabular-nums">
+            <AmountVND amount={remaining} />
+          </div>
+        </div>
+        <div className="border border-rule bg-surface rounded p-6">
+          <span className="text-ink-muted text-xs font-body">{ct("balance")}</span>
+          <div className="mt-2 text-2xl font-mono text-ink tabular-nums">
+            <AmountVND amount={balance} />
+          </div>
+        </div>
+      </section>
+
+      {/* Progress bar chi tiêu */}
+      <section className="mb-12">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-ink text-sm font-body">{t("spentVsCap")}</span>
+          <span className="text-ink-muted text-sm font-mono tabular-nums">{pctSpent}%</span>
+        </div>
+        <div className="h-2 w-full bg-paper rounded-full overflow-hidden border border-rule">
+          <div
+            className="h-full bg-accent transition-all duration-700"
+            style={{ width: `${Math.min(pctSpent, 100)}%` }}
+          />
+        </div>
+        <p className="text-ink-muted text-sm mt-2">
+          {formatAmountVND(spent)} / {formatAmountVND(budget)}
+        </p>
+      </section>
+
+      {/* Ngân sách theo danh mục */}
       {data.categories.length > 0 && (
         <section className="mb-12">
           <h2 className="text-22 font-display font-semibold text-ink mb-6">
             {t("categoryBudget")}
           </h2>
-          <div className="bg-surface border border-rule rounded overflow-hidden">
+          <div className="border border-rule bg-surface rounded overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#f5efe5] text-xs font-body text-ink-muted uppercase tracking-wider">
-                  <th className="px-6 py-4 font-body">{t("category")}</th>
-                  <th className="px-6 py-4 font-body text-right">{t("spentVsCap")}</th>
+                <tr className="border-b border-rule bg-surface">
+                  <th className="px-4 py-3 text-ink-muted text-xs font-body">{ct("category")}</th>
+                  <th className="px-4 py-3 text-ink-muted text-xs font-body text-right">
+                    {t("spentVsCap")}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
                 {data.categories.map((cat) => {
                   const catCap = BigInt(cat.cap);
                   const catSpent = BigInt(cat.spent);
-                  const pct =
-                    catCap > BigInt(0) ? Math.round((Number(catSpent) / Number(catCap)) * 100) : 0;
+                  const catPct = catCap > 0 ? Number((catSpent * BigInt(100)) / catCap) : 0;
                   return (
-                    <tr key={cat.id} className="text-sm font-body text-ink">
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-accent" />
-                          {`Danh mục ${cat.id}`}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right font-mono tabular-nums">
-                        {formatAmountVND(catSpent)} / {formatAmountVND(cat.cap)}
-                        <span className="text-ink-muted text-xs ml-2">({pct}%)</span>
+                    <tr key={cat.id} className="border-b border-rule last:border-none">
+                      <td className="px-4 py-3 text-ink text-sm font-body">Danh mục #{cat.id}</td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-end gap-2">
+                          <span className="text-ink text-sm font-mono tabular-nums">
+                            {formatAmountVND(catSpent)}
+                          </span>
+                          <span className="text-ink-muted text-xs font-body">/</span>
+                          <span className="text-ink text-sm font-mono tabular-nums">
+                            {formatAmountVND(catCap)}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full bg-paper rounded-full mt-2 border border-rule">
+                          <div
+                            className="h-full bg-warn transition-all duration-700"
+                            style={{ width: `${Math.min(catPct, 100)}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] text-ink-muted mt-1">{catPct}%</p>
                       </td>
                     </tr>
                   );
@@ -230,15 +184,6 @@ export function CampaignClient({
           </div>
         </section>
       )}
-
-      <section className="mb-12">
-        <h2 className="text-22 font-display font-semibold text-ink mb-6">
-          {t("disbursementTimeline")}
-        </h2>
-        <div className="bg-surface border border-rule rounded p-6">
-          <p className="text-ink-muted text-sm">{t("noData")}</p>
-        </div>
-      </section>
-    </Layout>
+    </main>
   );
 }

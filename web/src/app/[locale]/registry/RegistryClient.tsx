@@ -91,10 +91,7 @@ export function RegistryClient({
     <Layout>
       <section className="mb-10">
         <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
-        <p className="text-ink-muted mb-10">
-          Mỗi phiên bản danh sách thụ hưởng được đại diện bởi một mã băm Merkle root. Xác minh root
-          khớp với giá trị on-chain trước khi tin tưởng vào danh sách này.
-        </p>
+        <p className="text-ink-muted mb-10">{t("registry.desc")}</p>
 
         <div className="border border-rule bg-surface rounded overflow-hidden">
           <table className="w-full text-left border-collapse">

@@ -102,10 +102,7 @@ export function TransparencyClient({
     <Layout>
       <section className="mb-10">
         <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
-        <p className="text-ink-muted mb-10">
-          Tất cả sự kiện quản trị và chi quỹ được ghi nhận on-chain. Dữ liệu bên dưới đọc trực tiếp
-          từ hợp đồng ReliefVault, không qua trung gian.
-        </p>
+        <p className="text-ink-muted mb-10">{t("transparency.intro")}</p>
 
         {/* Audit log anchors */}
         <section className="mb-12">

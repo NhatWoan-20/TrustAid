@@ -29,7 +29,7 @@ export function Button({
     sizeStyles[size];
   const variants: Record<string, string> = {
     default: "bg-accent text-white border-accent hover:bg-accent/90",
-    outline: "bg-surface border-rule text-ink hover:bg-[#f5efe5]",
+    outline: "bg-surface border-rule text-ink hover:bg-ink/5",
   };
 
   return (

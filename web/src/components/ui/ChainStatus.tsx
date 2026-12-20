@@ -25,21 +25,21 @@ export function ChainStatus() {
 
   if (error) {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-[#fbeaea] px-2 py-0.5 text-xs text-[#A32D2D]">
+      <span className="inline-flex items-center gap-1 rounded bg-danger/10 px-2 py-0.5 text-xs text-danger">
         Chuỗi không khả dụng
       </span>
     );
   }
   if (block === null) {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-[#fdf6e7] px-2 py-0.5 text-xs text-[#9A6B00]">
+      <span className="inline-flex items-center gap-1 rounded bg-warn/10 px-2 py-0.5 text-xs text-warn">
         Đồng bộ chuỗi…
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-[#e8f0ea] px-2 py-0.5 text-xs text-[#2F6B4F]">
+    <span className="inline-flex items-center gap-1 rounded bg-verified/10 px-2 py-0.5 text-xs text-verified">
       Khối {block.toLocaleString("vi-VN")}
     </span>
   );

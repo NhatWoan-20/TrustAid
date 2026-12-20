@@ -126,10 +126,7 @@ export function SecurityClient({
     <Layout>
       <section className="mb-10">
         <h1 className="text-36 font-display font-semibold text-ink mb-2">{t("title")}</h1>
-        <p className="text-ink-muted mb-10">
-          Tất cả chỉ số bên dưới đọc trực tiếp từ hợp đồng ReliefVault trên chuỗi. Không có dữ liệu
-          mô phỏng, không qua trung gian.
-        </p>
+        <p className="text-ink-muted mb-10">{t("security.intro")}</p>
 
         {/* Tóm tắt mô hình đe dọa */}
         <section className="mb-12 bg-surface border border-rule rounded p-8">
@@ -141,43 +138,27 @@ export function SecurityClient({
           <ul className="space-y-3 text-sm text-ink font-body">
             <li className="flex gap-3">
               <span className="shrink-0 text-ink-muted">•</span>
-              <span>
-                Sai trái của người ký: kiểm soát bởi multi-sig M/N + quorum mà không cần toàn bộ
-                người ký đồng ý.
-              </span>
+              <span>{t("security.threats.signerMisuse")}</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-ink-muted">•</span>
-              <span>
-                Thực thi sai ý định: kiểm soát bởi timelock (thời gian chờ) cho phép cộng đồng phản
-                đối trước khi tiền được giải ngân.
-              </span>
+              <span>{t("security.threats.wrongExecution")}</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-ink-muted">•</span>
-              <span>
-                Relayer mạo hợp quyền: relayer chỉ nhận phí gas, không được gán bất kỳ role nào trên
-                ví quỹ.
-              </span>
+              <span>{t("security.threats.relayerOverreach")}</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-ink-muted">•</span>
-              <span>
-                Ch ký mù (blind-signing): mọi chữ ký người dùng dùng EIP-712 typed data hiển thị đầy
-                đủ nội dung.
-              </span>
+              <span>{t("security.threats.blindSigning")}</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-ink-muted">•</span>
-              <span>
-                Rò rỉ dữ liệu cá nhân: bằng chứng ZK xác minh thẩm quyền mà không tiết lộ PII.
-              </span>
+              <span>{t("security.threats.piiLeak")}</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-ink-muted">•</span>
-              <span>
-                Chi quá hạn mức: hạn mức theo ngày, danh mục và chiến dịch được ép on-chain.
-              </span>
+              <span>{t("security.threats.overLimit")}</span>
             </li>
           </ul>
         </section>
@@ -185,9 +166,7 @@ export function SecurityClient({
         {/* Control đang bật */}
         <section className="mb-12">
           <h2 className="text-24 font-display font-semibold text-ink mb-4">{t("controls")}</h2>
-          <p className="text-ink-muted mb-6">
-            Các control dưới đây đang bật trên hợp đồng. Giá trị đọc trực tiếp từ on-chain.
-          </p>
+          <p className="text-ink-muted mb-6">{t("security.controlsIntro")}</p>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {controls.map((ctrl) => (
