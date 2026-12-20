@@ -98,7 +98,7 @@ export async function alertRoutes(app: FastifyInstance) {
           .array(
             z.object({
               id: z.number().int().positive(),
-              type: z.string(),
+              type: z.string().or(z.number()),
               amount: z.string().optional().nullable(),
               payout: z.string().optional().nullable(),
               createdAt: z.string().datetime(),

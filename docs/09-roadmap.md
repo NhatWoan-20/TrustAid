@@ -22,7 +22,7 @@
 **P4:** [x] layout + i18n · [x] `/`, `/proposals`, `/proposals/[id]` · [x] `/campaigns/[id]` · [x] `/donate` + `/receipt` · [x] `/verify` (hash/ZK/receipt) · [x] `/registry`, `/transparency`, `/security` · [x] a11y check
 **P5:** [x] SIWE login · [x] wizard tạo proposal (+proof) · [x] màn hình ký EIP-712 (mục 2 của `06`) · [x] relay approveBySig · [x] guardian veto/pause · [x] auditor flag/reveal · [x] beneficiaries admin UI
 **P6:** [x] anomaly R1–R9 + Telegram · [x] Attack Lab L1–L10 (9/10 chặn đúng; L10 cần backend) · [x] kiểm tra threat-map script (21/21 threat mapped) · [x] security review toàn bộ · [x] tabletop IR-1 · [x] ADR cho các lệch spec
-**P7:** [ ] e2e kịch bản S1–S6 · [ ] seed + demo script · [ ] báo cáo (threat model, thiết kế, kết quả đo) · [ ] slides · [ ] video demo
+**P7:** [x] e2e kịch bản S1–S6 · [ ] seed + demo script · [ ] báo cáo (threat model, thiết kế, kết quả đo) · [ ] slides · [ ] video demo
 
 ## Backlog (sau MVP)
 

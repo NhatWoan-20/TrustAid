@@ -34,7 +34,8 @@ export interface PublicAlert {
 
 export interface ProposalSnapshot {
   id: number;
-  type: string;
+  /** Chuỗi tên (SET_THRESHOLD_TABLE...) hoặc số enum Solidity (0-8) do indexer truyền từ chain. */
+  type: string | number;
   amount?: string | bigint | null;
   payout?: string | null;
   createdAt: Date;
@@ -58,6 +59,31 @@ export interface EvalContext {
   nullifierConflicts: number;
   proofRejectRepeat: number;
   now?: Date;
+}
+
+/*──────────────────────────── enum ProposalType (khớp ReliefVault.sol) ────────────────────────────*/
+
+/** Map giá trị numeric enum Solidity → tên chuỗi, khớp thứ tự khai báo trong ReliefVault.sol:
+ * 0 DISBURSE, 1 SET_REGISTRY_ROOT, 2 ADD_SIGNER, 3 REMOVE_SIGNER,
+ * 4 SET_THRESHOLD_TABLE, 5 SET_LIMITS, 6 SET_GUARDIAN, 7 UNPAUSE, 8 SWEEP */
+export const PROPOSAL_TYPE_NAMES: Record<number, string> = {
+  0: "DISBURSE",
+  1: "SET_REGISTRY_ROOT",
+  2: "ADD_SIGNER",
+  3: "REMOVE_SIGNER",
+  4: "SET_THRESHOLD_TABLE",
+  5: "SET_LIMITS",
+  6: "SET_GUARDIAN",
+  7: "UNPAUSE",
+  8: "SWEEP",
+};
+
+/** Chuẩn hóa type của proposal về chuỗi tên (khớp setTypes): chấp nhận cả chuỗi và số enum. */
+export function proposalTypeName(type: string | number): string {
+  if (typeof type === "string") return type;
+  const name = PROPOSAL_TYPE_NAMES[type];
+  if (name !== undefined) return name;
+  return String(type);
 }
 
 /*────────────────────────── cấu hình ngưỡng (mặc định) ──────────────────────────*/
@@ -394,7 +420,8 @@ function evalR5(ctx: EvalContext, cfg: AlertConfig): AlertInput[] {
 /** R6: proposal thay đổi quyền lực (SET_*) → High (luôn báo) */
 function evalR6(ctx: EvalContext, cfg: AlertConfig): AlertInput[] {
   for (const p of ctx.proposals) {
-    if (cfg.setTypes.includes(p.type)) {
+    const typeName = proposalTypeName(p.type);
+    if (cfg.setTypes.includes(typeName)) {
       return [
         {
           rule: "R6",
@@ -402,7 +429,7 @@ function evalR6(ctx: EvalContext, cfg: AlertConfig): AlertInput[] {
           proposalId: p.id,
           detailJson: {
             description: "Đề xuất thay đổi quyền lực (SET_*)",
-            type: p.type,
+            type: typeName,
           },
         },
       ];

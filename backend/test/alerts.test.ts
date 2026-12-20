@@ -401,6 +401,121 @@ describe("Phase 6: Anomaly alerts (R1–R9)", () => {
     expect(body.created.some((c) => c.rule === "R6")).toBe(false);
   });
 
+  /*──────────────────────────── R6 numeric enum (indexer gửi số từ chain) ────────────────────────────*/
+
+  // Solidity enum ProposalType: 0 DISBURSE, 1 SET_REGISTRY_ROOT, 2 ADD_SIGNER, 3 REMOVE_SIGNER,
+  // 4 SET_THRESHOLD_TABLE, 5 SET_LIMITS, 6 SET_GUARDIAN, 7 UNPAUSE, 8 SWEEP
+
+  it("R6: numeric enum 4 (SET_THRESHOLD_TABLE) → alert High", async () => {
+    const proposals = [
+      {
+        id: 1,
+        type: 4,
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: numeric enum 5 (SET_LIMITS) → alert High", async () => {
+    const proposals = [
+      {
+        id: 2,
+        type: 5,
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: numeric enum 7 (UNPAUSE) → alert High", async () => {
+    const proposals = [
+      {
+        id: 3,
+        type: 7,
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: numeric enum 8 (SWEEP) → alert High", async () => {
+    const proposals = [
+      {
+        id: 4,
+        type: 8,
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6" && c.severity === "High")).toBe(true);
+  });
+
+  it("R6: numeric enum 0 (DISBURSE, không phải SET_*) → không bắn R6", async () => {
+    const proposals = [
+      {
+        id: 5,
+        type: 0,
+        amount: "0",
+        payout: "0x0",
+        createdAt: baseTime.toISOString(),
+        tier: 1,
+      },
+    ];
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/alerts/evaluate",
+      headers: header(SIGNER_SESSION),
+      payload: { proposals, now: baseTime.toISOString() },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { created: Array<{ rule: string; severity: string }> };
+    expect(body.created.some((c) => c.rule === "R6")).toBe(false);
+  });
+
   /*──────────────────────────── R7 nullifier/proof ────────────────────────────*/
 
   it("R7: nullifier xung đột ≥1 → alert Med", async () => {
